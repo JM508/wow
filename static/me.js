@@ -176,11 +176,18 @@
   }
 
   /* ═══════════ 头像（与 runner.js 同一套规则） ═══════════
-     本地一份（runner-avatar）+ 云端一份（runner_scores.avatar，公开列）。
-     选图 → canvas 居中裁正方形 → 压到 96×96 webp（不支持退 jpeg）。
+     本地一份（runner-avatar）+ 云端一份（榜单表的 avatar 列，公开列）。
+     静态图：canvas 居中裁正方形 → 压到 96×96 webp（不支持退 jpeg），一张 2~6KB。
+     动图（GIF / 动画 WebP / APNG）：canvas 重绘只会剩下首帧，所以原样保存。
+       本站没有图片转码服务，尺寸和体积只能让用户先裁好：
+       长边 ≤ 128、data URL ≤ 40KB（与 D1 里 avatar 列的 CHECK 一致）。
+       超限时退回首帧静态图并说明原因，不让选图直接失败。
      必须用 FileReader 读 data URL：CSP 是 img-src 'self' data:，blob: 会被拦。 */
   var AVATAR_SIDE = 96;
   var AVATAR_MAX_BYTES = 8 * 1024 * 1024;
+  var AVATAR_URL_MAX = 40960;                        // 与 schema 里 avatar 列的 CHECK 对齐
+  var ANIM_SIDE_MAX = 128;                           // 动图不重绘，只能要求原图够小
+  var AVATAR_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 
   function avatarLocal() { return (CLOUD && CLOUD.avatar) ? CLOUD.avatar.get() : ""; }
 
@@ -199,41 +206,84 @@
     if (btnMeClear) btnMeClear.classList.toggle("hidden", !av);
   }
 
-  function compressAvatar(file) {
+  /* 读成 data URL：CSP 是 img-src 'self' data:，blob: 会被拦，只能走 FileReader */
+  function readDataUrl(file) {
     return new Promise(function (resolve, reject) {
-      if (!file || !/^image\//.test(file.type || "")) { reject(new Error("请选择图片文件")); return; }
-      if (file.size > AVATAR_MAX_BYTES) { reject(new Error("图片太大了（超过 8MB），换一张小一点的")); return; }
-      if (!global.FileReader || !document.createElement) { reject(new Error("这个浏览器不支持图片处理")); return; }
+      if (!global.FileReader) { reject(new Error("这个浏览器不支持图片处理")); return; }
       var fr = new FileReader();
-      var done = false;
-      var once = function (fn) { return function (v) { if (done) return; done = true; fn(v); }; };
-      fr.onerror = once(function () { reject(new Error("这张图读不出来，换一张试试")); });
-      fr.onload = once(function () {
+      fr.onerror = function () { reject(new Error("这张图读不出来，换一张试试")); };
+      fr.onload = function () {
         var src = String(fr.result || "");
-        if (src.indexOf("data:image/") !== 0) { reject(new Error("这张图读不出来，换一张试试")); return; }
-        var img = new Image();
-        img.onerror = function () { reject(new Error("这张图读不出来，换一张试试")); };
-        img.onload = function () {
-          try {
-            var side = AVATAR_SIDE;
-            var cv = document.createElement("canvas");
-            cv.width = side; cv.height = side;
-            var ctx = cv.getContext && cv.getContext("2d");
-            if (!ctx) { reject(new Error("这个浏览器不支持图片处理")); return; }
-            var w = img.naturalWidth || img.width || side;
-            var h = img.naturalHeight || img.height || side;
-            var s = Math.min(w, h) || side;
-            ctx.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, side, side);
-            var out = "";
-            try { out = cv.toDataURL("image/webp", 0.72); } catch (e) {}
-            if (!out || out.indexOf("data:image/webp") !== 0) out = cv.toDataURL("image/jpeg", 0.8);
-            if (!out || out.indexOf("data:image/") !== 0) { reject(new Error("图片转换失败，换一张试试")); return; }
-            resolve(out);
-          } catch (e) { reject(e); }
-        };
-        img.src = src;
-      });
+        if (!AVATAR_MIME.test(src)) { reject(new Error("只支持 PNG / JPEG / WebP / GIF 图片")); return; }
+        resolve(src);
+      };
       try { fr.readAsDataURL(file); } catch (e) { reject(new Error("这张图读不出来，换一张试试")); }
+    });
+  }
+
+  function loadImage(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onerror = function () { reject(new Error("这张图读不出来，换一张试试")); };
+      img.onload = function () { resolve(img); };
+      img.src = src;
+    });
+  }
+
+  /* 数动画帧：GIF 一律当动图；PNG / WebP 用 ImageDecoder 数（老浏览器按静态处理） */
+  function frameCount(file) {
+    var t = String((file && file.type) || "");
+    if (t === "image/gif") return Promise.resolve(2);
+    if (t !== "image/png" && t !== "image/webp") return Promise.resolve(1);
+    var ID = global.ImageDecoder;
+    if (!ID || !ID.isTypeSupported || !file.arrayBuffer) return Promise.resolve(1);
+    try { if (!ID.isTypeSupported(t)) return Promise.resolve(1); } catch (e) { return Promise.resolve(1); }
+    return file.arrayBuffer().then(function (buf) {
+      var dec = new ID({ data: new Uint8Array(buf), type: t });
+      return dec.completed.then(function () {
+        var tr = dec.tracks && dec.tracks.selectedTrack;
+        var n = (tr && tr.frameCount) ? tr.frameCount : 1;
+        try { dec.close(); } catch (e) {}
+        return n;
+      });
+    })["catch"](function () { return 1; });
+  }
+
+  /* 静态图：居中裁正方形 → 96×96 webp（不支持退 jpeg） */
+  function shrinkAvatar(img, w, h) {
+    var side = AVATAR_SIDE;
+    var cv = document.createElement("canvas");
+    cv.width = side; cv.height = side;
+    var ctx = cv.getContext && cv.getContext("2d");
+    if (!ctx) throw new Error("这个浏览器不支持图片处理");
+    var s = Math.min(w, h) || side;
+    ctx.drawImage(img, (w - s) / 2, (h - s) / 2, s, s, 0, 0, side, side);
+    var out = "";
+    try { out = cv.toDataURL("image/webp", 0.72); } catch (e) {}
+    if (!out || out.indexOf("data:image/webp") !== 0) out = cv.toDataURL("image/jpeg", 0.8);
+    if (!out || out.indexOf("data:image/") !== 0) throw new Error("图片转换失败，换一张试试");
+    return out;
+  }
+
+  /* 归一化返回 { url, note? }：
+       动图且尺寸体积都合格 → 原样用（保住动画）
+       动图超限 → 用首帧静态图并说明
+       静态图 → 照旧压 96×96 */
+  function compressAvatar(file) {
+    if (!file || !/^image\//.test(file.type || "")) return Promise.reject(new Error("请选择图片文件"));
+    if (file.size > AVATAR_MAX_BYTES) return Promise.reject(new Error("图片太大了（超过 8MB），换一张小一点的"));
+    if (!global.FileReader || !document.createElement) return Promise.reject(new Error("这个浏览器不支持图片处理"));
+    return Promise.all([frameCount(file), readDataUrl(file)]).then(function (r) {
+      var frames = r[0], src = r[1];
+      return loadImage(src).then(function (img) {
+        var w = img.naturalWidth || img.width || AVATAR_SIDE;
+        var h = img.naturalHeight || img.height || AVATAR_SIDE;
+        if (frames > 1) {
+          if (Math.max(w, h) <= ANIM_SIDE_MAX && src.length <= AVATAR_URL_MAX) return { url: src };
+          return { url: shrinkAvatar(img, w, h), note: "动图需在 128×128、40KB 以内，这次先用了首帧静态图" };
+        }
+        return { url: shrinkAvatar(img, w, h) };
+      });
     });
   }
 
@@ -264,13 +314,13 @@
     }));
   }
 
-  function saveAvatar(dataUrl) {
+  function saveAvatar(dataUrl, note) {
     if (!CLOUD || !CLOUD.avatar) { toast("头像功能暂时不可用，请刷新页面重试"); return Promise.resolve(); }
     return CLOUD.avatar.set(dataUrl).then(function (r) {
       renderAvatar();
       if (r && r.error) toast("头像保存失败：" + (CLOUD.describe ? CLOUD.describe(r.error) : "未知错误"));
       else {
-        toast(dataUrl ? "头像已保存" : "已移除头像");
+        toast(note || (dataUrl ? "头像已保存" : "已移除头像"));
         /* 2026-11-21：榜上那行头像是快照，改完要让各榜单立刻重取，不用刷新页面 */
         pushRankProfile({ avatar: dataUrl ? String(dataUrl) : "" }).then(function () {
           document.dispatchEvent(new CustomEvent("rank:avatar-changed"));
@@ -410,7 +460,7 @@
       var f = elMeFile.files && elMeFile.files[0];
       elMeFile.value = "";
       if (!f) return;
-      compressAvatar(f).then(saveAvatar).catch(function (err) {
+      compressAvatar(f).then(function (r) { return saveAvatar(r.url, r.note); }).catch(function (err) {
         toast((err && err.message) || "图片处理失败");
       });
     });

@@ -55,7 +55,9 @@
   var GUEST_RE      = /^访客 ([0-9]{1,3})$/;   // 访客昵称格式（与服务端 RLS 校验一致）
   var AVATAR_KEY    = "runner-avatar";       // 我的头像本地缓存（data URL）
   var AVATAR_SYNC_KEY = "runner-avatar-synced"; // 上次成功同步到云端的头像值（没同步成功就下次补）
-  var AVATAR_MAX    = 16384;              // 头像 data URL 上限（与 runner_scores.avatar 的 CHECK 一致）
+  var AVATAR_MAX    = 40960;              // 本机 + D1 上限（与 D1 里 avatar 列的 CHECK 一致，给动图留位）
+  var AVATAR_CLOUD_MAX = 16384;           // 旧云 runner_scores.avatar 的列约束，超了这个值别往那儿写
+  var AVATAR_MIME   = /^data:image\/(png|jpeg|webp|gif)[;,]/i;   // 只收位图；SVG 可以带脚本，一律不收
   var REGION_KEY    = "runner-region";    // IP 属地会话缓存（sessionStorage：关页面即忘，不当长期追踪用）
   var REGION_MAX    = 32;                 // 属地字符串上限（与 runner_scores.region 的 CHECK 一致）
   /* CF 边缘属地端点（见 functions/_middleware.js）：只返回省级/国家级名称，绝不返回 IP。
@@ -418,7 +420,9 @@
        别让一张坏图把整局成绩连坐拒收。 */
     if (!guest) {
       var av = entry.avatar ? String(entry.avatar) : avatarGet();
-      if (av && av.length <= AVATAR_MAX && av.indexOf("data:image/") === 0) row.avatar = av;
+      /* 旧云这张表的列约束还是 16KB：动图放不下就不带，别让一张图把整局成绩连坐拒收。
+         D1 榜单那条链路（msrank / wfrank）不受这个限制，40KB 动图照常上榜。 */
+      if (av && av.length <= AVATAR_CLOUD_MAX && AVATAR_MIME.test(av)) row.avatar = av;
     }
     /* IP 属地：提前在初始化时预取、此处只读缓存，绝不阻塞提交。
        没取到（离线 / 超时 / 旧浏览器）就不带这个字段，榜上该行不显示属地。 */
@@ -561,8 +565,13 @@
     var c = build();
     if (!c) return Promise.resolve({ data: null, error: envUnavailable() });
     var v = val ? String(val) : null;
-    if (v && (v.length > AVATAR_MAX || v.indexOf("data:image/") !== 0)) {
+    if (v && (v.length > AVATAR_MAX || !AVATAR_MIME.test(v))) {
       return Promise.resolve({ data: null, error: { kind: "invalid-request", message: "这张图不能当头像（太大或不是图片），换一张试试", status: 0 } });
+    }
+    /* 动图能存本机、能上 D1 榜，但旧云 runner_scores.avatar 这一列只收 16KB。
+       放不下就跳过这次同步（不是失败）：报了错用户会以为头像没保存成功。 */
+    if (v && v.length > AVATAR_CLOUD_MAX) {
+      return Promise.resolve({ data: null, error: null, skipped: true, reason: "cloud_column_too_small" });
     }
     return c.auth.getAccessToken().then(function (tok) {
       if (!tok) return { data: null, error: { kind: "unauthenticated", message: "登录状态已失效，请重新登录", status: 0 } };

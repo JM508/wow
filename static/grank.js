@@ -17,7 +17,9 @@
   var TABLE = "game_scores";
   var LIMIT = 100;
   var GUEST_RE = /^访客 [0-9]{1,3}$/;
-  var AVA_MAX = 20000;                       // 头像 data URL 展示上限（库里按 16384 收）
+  var AVA_MAX = 40960;                       // 头像 data URL 展示上限（与 D1 里 avatar 列的 CHECK 一致）
+  var AVA_CLOUD_MAX = 16384;                 // 旧云表这一列只收 16KB，写之前按它卡
+  var AVA_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 
   var rootEl = document.getElementById("grank-root");
   if (!rootEl) return;                       // 页面没这块 DOM 就整体不启用
@@ -86,7 +88,7 @@
   }
   function avatarHtml(r) {
     var av = (r && r.avatar) ? String(r.avatar) : "";
-    if (av && av.length <= AVA_MAX && av.indexOf("data:image/") === 0) {
+    if (av && av.length <= AVA_MAX && AVA_MIME.test(av)) {
       return "<img class='grank-ava' src='" + esc(av) + "' alt='' loading='lazy' decoding='async'>";
     }
     var name = String((r && r.nickname) || "");
@@ -331,7 +333,7 @@
     /* 头像快照：登录玩家带上个人中心里那张，榜上这一行才有脸（访客没有账号，也就没有头像） */
     if (!who.guest) {
       var av = (c.avatar && c.avatar.get) ? c.avatar.get() : "";
-      if (av && av.length <= 16384 && av.indexOf("data:image/") === 0) row.avatar = av;
+      if (av && av.length <= AVA_CLOUD_MAX && AVA_MIME.test(av)) row.avatar = av;
     }
 
     return d.from(TABLE).select("score")

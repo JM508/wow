@@ -14,6 +14,8 @@
   var TABLE = "ms_scores";
   var LIMIT = 100;                   // 取前 100 条记录（去重后 ≤100 人）
   var GUEST_RE = /^访客 [0-9]{1,3}$/;
+  var AVA_MAX = 40960;               // 头像 data URL 长度上限（与 D1 的 CHECK 一致，含动图）
+  var AVA_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
   var MODES = [
     { id: "easy", label: "初级 9×9" },
     { id: "mid",  label: "中级 16×16" },
@@ -145,7 +147,7 @@
   }
   function avatarHtml(r) {
     var av = (r && r.avatar) ? String(r.avatar) : "";
-    if (av && av.length <= 20000 && av.indexOf("data:image/") === 0) {
+    if (av && av.length <= AVA_MAX && AVA_MIME.test(av)) {
       return "<img class='ms-rank-ava' src='" + esc(av) + "' alt='' loading='lazy' decoding='async'>";
     }
     var name = String((r && r.nickname) || "");
@@ -416,7 +418,7 @@
     /* 头像快照：登录玩家带上个人中心里那张，榜上这一行才有脸（访客没有账号，也就没有头像） */
     if (!who.guest) {
       var av = (c.avatar && c.avatar.get) ? c.avatar.get() : "";
-      if (av && av.length <= 16384 && av.indexOf("data:image/") === 0) row.avatar = av;
+      if (av && av.length <= AVA_MAX && AVA_MIME.test(av)) row.avatar = av;
     }
 
     /* 先走 D1：成功与业务性拒绝都在这里收口，只有链路不可用才回退旧云 */

@@ -22,8 +22,10 @@ const DEFAULT_LIMIT = 100;
 const MAX_LIMIT = 200;
 const MAX_NICK = 24;
 const MAX_REGION = 32;
-const MAX_AVATAR = 16384;
-const MAX_BODY = 32768;
+const MAX_AVATAR = 40960;            // 与 schema CHECK 一致：静态图 2~6KB，动图最多 40KB
+const MAX_BODY = 65536;              // 40KB 的头像 data URL + JSON 包装，留一倍余量
+/* 头像只收这四种位图。SVG 能带脚本，即使在 <img> 里不执行也不该往库里塞。 */
+const AVATAR_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 const MAX_CLICKS = 10000000;         // 一千万次，够任何正常人敲十年
 const DAY_MAX_BY_DEVICE = 240;
 const GUEST_RE = /^访客 [0-9]{1,3}$/;
@@ -130,8 +132,8 @@ async function submit(request, env) {
   const region = regionOf(request) || provinceOnly(clientRegion);
 
   const avatar = typeof body.avatar === "string" ? body.avatar : null;
-  if (avatar !== null && (avatar.length > MAX_AVATAR || avatar.indexOf("data:image/") !== 0)) {
-    return fail(request, 400, "invalid_avatar", "头像需为 data:image/ 开头的 data URL 且不超过 " + MAX_AVATAR + " 字节");
+  if (avatar !== null && (avatar.length > MAX_AVATAR || !AVATAR_MIME.test(avatar))) {
+    return fail(request, 400, "invalid_avatar", "头像需为 PNG / JPEG / WebP / GIF 的 data URL，且不超过 " + MAX_AVATAR + " 字节");
   }
 
   if (deviceId) {
@@ -248,7 +250,7 @@ async function profile(request, env) {
     } else {
       const a = String(b.avatar);
       if (a.length > MAX_AVATAR) return fail(request, 413, "avatar_too_large", "头像超过 " + MAX_AVATAR + " 字节");
-      if (a.indexOf("data:image/") !== 0) return fail(request, 400, "invalid_avatar", "头像需为 data:image/ 开头的图片");
+      if (!AVATAR_MIME.test(a)) return fail(request, 400, "invalid_avatar", "头像需为 PNG / JPEG / WebP / GIF 图片");
       avatar = a;
     }
   }

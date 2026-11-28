@@ -78,8 +78,8 @@
      同一个人每次进来颜色都一样，不会满屏灰头像。 */
   function avatarHtml(r) {
     var av = (r && r.avatar) ? String(r.avatar) : "";
-    /* 长度上限与 msrank/grank 对齐（服务端 CHECK 16384，这里 20000 兜底） */
-    if (av && av.length <= 20000 && av.indexOf("data:image/") === 0) {
+    /* 长度上限与 msrank/grank 对齐（服务端 CHECK 40960，含 GIF 动图） */
+    if (av && av.length <= 40960 && /^data:image\/(png|jpeg|webp|gif)[;,]/i.test(av)) {
       return "<img class='rank-ava' src='" + esc(av) + "' alt='' loading='lazy' decoding='async'>";
     }
     var name = String((r && r.nickname) || "");

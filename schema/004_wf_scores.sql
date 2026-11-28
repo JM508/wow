@@ -14,7 +14,7 @@ CREATE TABLE IF NOT EXISTS wf_scores (
   clicks     INTEGER NOT NULL CHECK (clicks >= 1 AND clicks <= 10000000),
   device_id  TEXT             CHECK (device_id IS NULL OR length(device_id) BETWEEN 8 AND 64),
   region     TEXT             CHECK (region IS NULL OR length(region) <= 32),
-  avatar     TEXT             CHECK (avatar IS NULL OR length(avatar) <= 16384),
+  avatar     TEXT             CHECK (avatar IS NULL OR length(avatar) <= 40960),
   created_at TEXT    NOT NULL,
   updated_at TEXT    NOT NULL
 );
