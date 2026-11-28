@@ -23,6 +23,8 @@
   var API = (onMirror ? MAIN_ORIGIN : "") + "/api/scores/wf";
   var LIMIT = 100;
   var GUEST_RE = /^访客 [0-9]{1,3}$/;
+  var AVA_MAX = 40960;               // 头像 data URL 长度上限（与 D1 的 CHECK 一致，含动图）
+  var AVA_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 
   var listEl = document.getElementById("wf-rank-list");
   var statusEl = document.getElementById("wf-rank-status");
@@ -67,7 +69,7 @@
   }
   function avatarHtml(r) {
     var av = (r && r.avatar) ? String(r.avatar) : "";
-    if (av && av.length <= 20000 && av.indexOf("data:image/") === 0) {
+    if (av && av.length <= AVA_MAX && AVA_MIME.test(av)) {
       return "<img class='ms-rank-ava' src='" + esc(av) + "' alt='' loading='lazy' decoding='async'>";
     }
     var name = String((r && r.nickname) || "");
@@ -199,7 +201,7 @@
     var rg = (c.scores && c.scores.region) ? c.scores.region() : "";
     if (rg) body.region = rg;
     var av = (c.avatar && c.avatar.get) ? c.avatar.get() : "";
-    if (!who.guest && av && av.length <= 16384 && av.indexOf("data:image/") === 0) body.avatar = av;
+    if (!who.guest && av && av.length <= AVA_MAX && AVA_MIME.test(av)) body.avatar = av;
 
     inflight = true;
     return fetch(API, {

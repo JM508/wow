@@ -23,8 +23,8 @@ CREATE TABLE IF NOT EXISTS ms_scores (
   -- 访客的凭证；登录玩家为空（登录态由云账号体系负责，不进 D1）
   device_id   TEXT             CHECK (device_id IS NULL OR length(device_id) BETWEEN 8 AND 64),
   region      TEXT             CHECK (region IS NULL OR length(region) <= 32),
-  -- 头像快照（data URL），与旧云同口径 ≤16KB
-  avatar      TEXT             CHECK (avatar IS NULL OR length(avatar) <= 16384),
+  -- 头像快照（data URL）：静态图 2~6KB，GIF 动图最多 40KB（见 006）
+  avatar      TEXT             CHECK (avatar IS NULL OR length(avatar) <= 40960),
   created_at  TEXT    NOT NULL
 );
 

@@ -31,8 +31,10 @@ const NEAR_LIMIT = 20;              // before/after 查询的硬上限，远小�
 
 const MAX_NICK = 24;
 const MAX_REGION = 32;
-const MAX_AVATAR = 16384;
-const MAX_BODY = 32768;             // 头像 data URL 最长 16KB，留一倍余量
+const MAX_AVATAR = 40960;           // 与 schema CHECK 一致：静态图 2~6KB，动图最多 40KB
+const MAX_BODY = 65536;             // 40KB 的头像 data URL + JSON 包装，留一倍余量
+/* 头像只收这四种位图。SVG 能带脚本，即使在 <img> 里不执行也不该往库里塞。 */
+const AVATAR_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 
 /* 单日写入上限：访客按设备号，登录玩家没有设备号就按昵称。
    数字与旧云触发器的 400 条对齐；昵称口径收紧到 200，避免有人换设备刷同一昵称。 */
@@ -181,8 +183,8 @@ async function submit(request, env) {
   const region = regionOf(request) || provinceOnly(clientRegion);
 
   const avatar = typeof body.avatar === "string" ? body.avatar : null;
-  if (avatar !== null && (avatar.length > MAX_AVATAR || avatar.indexOf("data:image/") !== 0)) {
-    return fail(request, 400, "invalid_avatar", "头像需为 data:image/ 开头的 data URL 且不超过 " + MAX_AVATAR + " 字节");
+  if (avatar !== null && (avatar.length > MAX_AVATAR || !AVATAR_MIME.test(avatar))) {
+    return fail(request, 400, "invalid_avatar", "头像需为 PNG / JPEG / WebP / GIF 的 data URL，且不超过 " + MAX_AVATAR + " 字节");
   }
 
   const dayFloor = todayStartISO();
@@ -261,7 +263,7 @@ async function profile(request, env) {
     } else {
       const a = String(b.avatar);
       if (a.length > MAX_AVATAR) return fail(request, 413, "avatar_too_large", "头像超过 " + MAX_AVATAR + " 字节");
-      if (a.indexOf("data:image/") !== 0) return fail(request, 400, "invalid_avatar", "头像需为 data:image/ 开头的图片");
+      if (!AVATAR_MIME.test(a)) return fail(request, 400, "invalid_avatar", "头像需为 PNG / JPEG / WebP / GIF 图片");
       avatar = a;
     }
   }
