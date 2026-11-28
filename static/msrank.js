@@ -405,7 +405,12 @@
     }
     var c = cloud();
     var row = { mode: mode, nickname: who.name, seconds: sec };
-    if (who.guest) row.device_id = c.scores.deviceId();
+    /* 设备号一律带上，不只是访客（2026-11-28）。
+       以前只有访客行带 device_id，登录玩家的榜上行 device_id 是 NULL，
+       于是个人中心换头像 / 改名后，PATCH 按 nickname + device_id 找不回自己的行，
+       榜上永远还是旧脸旧名。设备号只是本机标识，不涉及账号身份。 */
+    var dev = (c.scores && c.scores.deviceId) ? c.scores.deviceId() : "";
+    if (dev) row.device_id = dev;
     var rg = c.scores.region ? c.scores.region() : null;
     if (rg) row.region = rg;
     /* 头像快照：登录玩家带上个人中心里那张，榜上这一行才有脸（访客没有账号，也就没有头像） */

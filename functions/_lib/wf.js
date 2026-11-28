@@ -168,18 +168,34 @@ async function submit(request, env) {
   } else {
     /* 点击数没涨（同一进度重复上报）：只把头像 / 属地刷新一下，
        用户刚换头像时榜上那张脸要能立刻跟着换。 */
-    await env.DB.prepare(
+    const upd = await env.DB.prepare(
       "UPDATE wf_scores SET region = ?2, avatar = ?3, updated_at = ?4" +
       (deviceId ? ", device_id = ?5" : "") +
       " WHERE nickname = ?1"
     ).bind(...(deviceId
       ? [nickname, region, avatar, now, deviceId]
       : [nickname, region, avatar, now])).run();
+    const changed = (upd && upd.meta && Number(upd.meta.changes)) || 0;
+    /* 0 行说明这一行在 SELECT 与 UPDATE 之间没了（并发改名 / 手动清库）。
+       不当作成功含糊过去，留给日志和下面的 inserted:false 说话。 */
+    if (!changed) {
+      console.error("wf refresh touched 0 rows", JSON.stringify({ nickname: nickname, hasDevice: !!deviceId }));
+    }
     row = { nickname: nickname, clicks: Number(cur.clicks), region: region, updated_at: now };
   }
 
+  /* 没拿到返回行 = 这次写入其实没落地。以前照样回 ok:true，前端会当成功。 */
+  if (!row) {
+    console.error("wf write returned no row", JSON.stringify({
+      inserted: inserted, nickname: nickname, clicks: clicks, hasDevice: !!deviceId
+    }));
+    return fail(request, 500, "write_failed", "成绩没有写入，请稍后重试");
+  }
+
   /* 改名联动：这台设备以前用别的昵称上榜时，把那些行的次数并到新昵称再删旧行。
-     主键是 nickname，不合并的话「换个名字敲」会凭空多出第二条成绩。 */
+     主键是 nickname，不合并的话「换个名字敲」会凭空多出第二条成绩。
+     口径是「同设备即同一个人」——同一台设备上的两个账号会被并到一起，
+     这是已知取舍（见 OPEN-DECISIONS），要改得先定归属规则。 */
   let merged = 0;
   if (deviceId) {
     const olds = await env.DB.prepare(

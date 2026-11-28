@@ -212,13 +212,22 @@ async function submit(request, env) {
   }
 
   const createdAt = new Date().toISOString();
-  const inserted = await env.DB.prepare(
+  const row = await env.DB.prepare(
     "INSERT INTO ms_scores (mode, nickname, seconds, device_id, region, avatar, created_at)" +
     " VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)" +
     " RETURNING mode, nickname, seconds, created_at"
   ).bind(mode, nickname, seconds, deviceId, region, avatar, createdAt).first();
 
-  return json(request, { game: "ms", ok: true, inserted: true, row: inserted || null });
+  /* 写没写进去以 RETURNING 回来的行为准。以前这里无条件回 inserted:true，
+     INSERT 万一被约束 / 触发器悄悄忽略，前端照样当成功、榜上却没有这一行。 */
+  if (!row) {
+    console.error("ms insert returned no row", JSON.stringify({
+      mode: mode, nickname: nickname, seconds: seconds, hasDevice: !!deviceId
+    }));
+    return fail(request, 500, "write_failed", "成绩没有写入，请稍后重试");
+  }
+
+  return json(request, { game: "ms", ok: true, inserted: true, row: row });
 }
 
 /* ═══════════ 入口 ═══════════ */
