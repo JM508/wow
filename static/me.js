@@ -237,6 +237,33 @@
     });
   }
 
+  /* ── 把头像 / 新昵称推到 D1 榜单（2026-11-28）──
+     头像和昵称存两处：云端跑酷表 + 本机缓存，而排行榜读的是 D1 自己的
+     avatar / nickname 列 —— 提交成绩只是抄了一份当时的快照。所以在个人中心
+     改完，榜上还是旧脸旧名。这里按 device_id 找回自己的行再改。
+       镜像域没有 Functions，写接口不跨域（预检只放 GET/HEAD），直接跳过；
+       榜单会在下次在榜上提交成绩时自然更新。 */
+  var RANK_MIRROR = "wow-blog.app.workbuddy.host";
+  function pushRankProfile(patch) {
+    if (location.hostname === RANK_MIRROR) return Promise.resolve({ ok: false, skipped: true });
+    var dev = (CLOUD && CLOUD.scores && CLOUD.scores.deviceId) ? CLOUD.scores.deviceId() : "";
+    var nick = (CLOUD && CLOUD.nick) ? (CLOUD.nick() || "") : "";
+    if (!dev || !patch || (!patch.nickname && !nick)) return Promise.resolve({ ok: false, skipped: true });
+    var body = {
+      nickname: patch.nickname || nick,
+      deviceId: dev
+    };
+    if (patch.avatar !== undefined) body.avatar = patch.avatar;
+    if (patch.newNickname) body.newNickname = patch.newNickname;
+    return Promise.all(["ms", "wf"].map(function (g) {
+      return fetch("/api/scores/" + g, {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(body)
+      }).then(function (r) { return r.json(); }).catch(function () { return { error: "network" }; });
+    }));
+  }
+
   function saveAvatar(dataUrl) {
     if (!CLOUD || !CLOUD.avatar) { toast("头像功能暂时不可用，请刷新页面重试"); return Promise.resolve(); }
     return CLOUD.avatar.set(dataUrl).then(function (r) {
@@ -245,7 +272,9 @@
       else {
         toast(dataUrl ? "头像已保存" : "已移除头像");
         /* 2026-11-21：榜上那行头像是快照，改完要让各榜单立刻重取，不用刷新页面 */
-        document.dispatchEvent(new CustomEvent("rank:avatar-changed"));
+        pushRankProfile({ avatar: dataUrl ? String(dataUrl) : "" }).then(function () {
+          document.dispatchEvent(new CustomEvent("rank:avatar-changed"));
+        });
       }
     });
   }
@@ -334,13 +363,17 @@
   /* ═══════════ 改名（排行榜取名入口挪进个人中心） ═══════════ */
   function saveNick() {
     if (!CLOUD || !CLOUD.setNick) return;
+    var oldNick = CLOUD.nick ? (CLOUD.nick() || "") : "";   /* 改名前先记下榜上那个名字 */
     var v = CLOUD.setNick(elNickInput ? elNickInput.value : "");
     if (!v) { toast("昵称不能为空"); return; }
     /* 排行榜不许重名：改名字前先查榜上有没有人已经在用 */
     CLOUD.scores.nameTaken(v).then(function (r) {
       if (r && r.data) { toast("「" + v + "」已在排行榜上被使用，请换一个名字"); return; }
       toast("昵称已保存：" + v);
-      document.dispatchEvent(new CustomEvent("rank:nick-changed"));
+      /* 榜上那几行也要跟着改名，否则旧名字会成为一条再也不更新的鬼影 */
+      pushRankProfile({ nickname: oldNick || v, newNickname: v }).then(function () {
+        document.dispatchEvent(new CustomEvent("rank:nick-changed"));
+      });
       renderNick();
     });
   }

@@ -35,12 +35,21 @@
   var html = document.documentElement;
 
   /* ═══════════ ① 无障碍 ═══════════ */
+  /* 2026-11-28：配色模式改成单选组（标准 / 高对比 / 红绿色弱 / 蓝黄色弱 / 灰度），
+     mode 是准，hc 只是它的兼容镜像 —— 设置页与这里写的是同一份存储，
+     老版本存下来的 {big, calm, hc} 读进来照样能还原。 */
+  var MODE_CLASS = { hc: "a11y-hc", "cb-rg": "a11y-cb-rg", "cb-by": "a11y-cb-by", mono: "a11y-mono" };
+  var MODES = ["standard", "hc", "cb-rg", "cb-by", "mono"];
+
   function loadA11y() {
-    var o = { big: false, calm: false, hc: false };
+    var o = { big: false, calm: false, hc: false, mode: "standard" };
     try {
       var raw = JSON.parse(localStorage.getItem(A11Y_KEY) || "null");
       if (raw && typeof raw === "object") {
-        o.big = !!raw.big; o.calm = !!raw.calm; o.hc = !!raw.hc;
+        o.big = !!raw.big; o.calm = !!raw.calm;
+        var m = typeof raw.mode === "string" ? raw.mode : "";
+        o.mode = MODES.indexOf(m) !== -1 ? m : (raw.hc ? "hc" : "standard");
+        o.hc = o.mode === "hc";
       }
     } catch (e) {}
     return o;
@@ -51,7 +60,10 @@
     if (!html || !html.classList) return;
     html.classList.toggle("a11y-big", !!A11Y.big);
     html.classList.toggle("a11y-calm", !!A11Y.calm);
-    html.classList.toggle("a11y-hc", !!A11Y.hc);
+    for (var k in MODE_CLASS) {
+      if (!Object.prototype.hasOwnProperty.call(MODE_CLASS, k)) continue;
+      html.classList.toggle(MODE_CLASS[k], A11Y.mode === k);
+    }
   }
 
   /* 2026-10-17 第二批：显示设置（主题 / 大字号 / 减少动效 / 高对比）已搬到
@@ -63,10 +75,11 @@
      与 /settings/ 页同一套存储：localStorage["wow-a11y-v1"] + sessionStorage["pref-theme"]，
      只记本机、不上云，两边互相打开都能读到同一份。 */
   function saveA11y() {
+    A11Y.hc = A11Y.mode === "hc";
     try { localStorage.setItem(A11Y_KEY, JSON.stringify(A11Y)); } catch (e) {}
     applyA11y();
     paintA11y();
-    document.dispatchEvent(new CustomEvent("a11y:change", { detail: { big: !!A11Y.big, calm: !!A11Y.calm, hc: !!A11Y.hc } }));
+    document.dispatchEvent(new CustomEvent("a11y:change", { detail: { big: !!A11Y.big, calm: !!A11Y.calm, hc: !!A11Y.hc, mode: A11Y.mode } }));
   }
 
   var btnBig = document.getElementById("me-a11y-big");
@@ -92,7 +105,12 @@
 
   if (btnBig) btnBig.addEventListener("click", function () { A11Y.big = !A11Y.big; saveA11y(); });
   if (btnCalm) btnCalm.addEventListener("click", function () { A11Y.calm = !A11Y.calm; saveA11y(); });
-  if (btnHc) btnHc.addEventListener("click", function () { A11Y.hc = !A11Y.hc; saveA11y(); });
+  /* 这里只有一个「高对比」按钮，它对应配色模式里的 hc 档；
+     其它配色（红绿 / 蓝黄 / 灰度）在 /settings/ 的单选组里选。 */
+  if (btnHc) btnHc.addEventListener("click", function () {
+    A11Y.mode = A11Y.mode === "hc" ? "standard" : "hc";
+    saveA11y();
+  });
   if (btnTheme) {
     btnTheme.addEventListener("click", function () {
       var to = html.dataset.theme === "light" ? "dark" : "light";

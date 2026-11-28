@@ -223,6 +223,73 @@ async function submit(request, env) {
 
 /* ═══════════ 入口 ═══════════ */
 
+/* ═══════════ 改：排行榜上的头像 / 昵称（2026-11-28） ═══════════
+   头像和昵称在个人中心改完，排行榜上那几行不会跟着变 —— 榜单读的是 D1
+   自己的 avatar / nickname 列，提交成绩时只是把当时的值抄了一份。
+   这里按 device_id 找回属于这台设备的行再改：
+     · 归属校验是必须的：昵称在榜上可以重名，只按昵称改等于谁都能改别人的脸
+     · 改名后旧行不会留一个旧名字的鬼影（wf 主键就是昵称，撞名要走合并） */
+async function profile(request, env) {
+  const parsed = await readBody(request);
+  if (parsed.tooLarge) return fail(request, 413, "payload_too_large", "请求体超过 " + MAX_BODY + " 字节");
+  if (parsed.invalid) return fail(request, 400, "invalid_json", "请求体不是合法 JSON");
+  const b = parsed.body || {};
+
+  const deviceId = cleanText(b.deviceId);
+  if (deviceId.length < 8 || deviceId.length > 64) {
+    return fail(request, 400, "invalid_device", "deviceId 长度需在 8-64 之间");
+  }
+  const nickname = cleanText(b.nickname);
+  if (nickname.length < 1 || nickname.length > MAX_NICK) {
+    return fail(request, 400, "invalid_nickname", "昵称长度需在 1-" + MAX_NICK + " 之间");
+  }
+
+  /* undefined = 这次不动这一列；空串 = 清掉头像 */
+  let avatar;
+  if (b.avatar !== undefined) {
+    if (b.avatar === null || b.avatar === "") {
+      avatar = "";
+    } else {
+      const a = String(b.avatar);
+      if (a.length > MAX_AVATAR) return fail(request, 413, "avatar_too_large", "头像超过 " + MAX_AVATAR + " 字节");
+      if (a.indexOf("data:image/") !== 0) return fail(request, 400, "invalid_avatar", "头像需为 data:image/ 开头的图片");
+      avatar = a;
+    }
+  }
+
+  let newNick = null;
+  if (b.newNickname !== undefined && b.newNickname !== null) {
+    const n = cleanText(b.newNickname);
+    if (n !== "" && n !== nickname) {
+      if (n.length > MAX_NICK) return fail(request, 400, "invalid_nickname", "昵称长度需在 1-" + MAX_NICK + " 之间");
+      newNick = n;
+    }
+  }
+
+  if (avatar === undefined && !newNick) {
+    return fail(request, 400, "nothing_to_update", "没有需要更新的字段");
+  }
+
+  const stmts = [];
+  if (avatar !== undefined) {
+    stmts.push(
+      env.DB.prepare("UPDATE ms_scores SET avatar = ?1 WHERE nickname = ?2 AND device_id = ?3")
+        .bind(avatar, nickname, deviceId)
+    );
+  }
+  if (newNick) {
+    stmts.push(
+      env.DB.prepare("UPDATE ms_scores SET nickname = ?1, avatar = COALESCE(?2, avatar) WHERE nickname = ?3 AND device_id = ?4")
+        .bind(newNick, avatar === undefined ? null : avatar, nickname, deviceId)
+    );
+  }
+
+  const res = await env.DB.batch(stmts);
+  let changed = 0;
+  for (const r of (res || [])) changed += (r && r.meta && Number(r.meta.changes)) || 0;
+  return json(request, { ok: true, game: "ms", nickname: newNick || nickname, changed: changed });
+}
+
 export async function handleMs(context) {
   const { request, env } = context;
 
@@ -237,7 +304,8 @@ export async function handleMs(context) {
   try {
     if (method === "GET" || method === "HEAD") return await list(env, url, request);
     if (method === "POST") return await submit(request, env);
-    return fail(request, 405, "method_not_allowed", "只支持 GET 与 POST");
+    if (method === "PATCH") return await profile(request, env);
+    return fail(request, 405, "method_not_allowed", "只支持 GET / POST / PATCH");
   } catch (e) {
     /* D1 故障不能把栈泄给页面；日志留给 CF 的 Functions 观查 */
     console.error("ms api error", e && e.stack ? e.stack : e);

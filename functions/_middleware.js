@@ -204,6 +204,8 @@ export async function onRequest(context) {
   const out = new Headers(res.headers);
   STRIP_RESPONSE_HEADERS.forEach(function (h) { out.delete(h); });
   if (!out.has("cache-control")) out.set("cache-control", "no-store");
+  /* 与 _lib/http.js 同口径：边缘也别缓存代理链路的结果 */
+  if (!out.has("cdn-cache-control")) out.set("cdn-cache-control", "no-store");
 
   return new Response(res.body, {
     status: res.status,

@@ -1,7 +1,14 @@
 {{- /* 设置页（/settings/）：外观 + 无障碍，全部只存本机。
      从个人中心的「设置」搬出来的独立页（2026-10-17）。
      样式统一在 /site.css（全站已在 extend_head 里引入），CSP 禁内联 style；
-     开关状态由 /settings.js 上屏。 */ -}}
+     开关状态由 /settings.js 上屏。
+
+     2026-11-28 无障碍区重做（用户要求「不要做成并列开关」）：
+       · 「减少闪烁」不再单开一个开关，并进「减少动效」这一项 —— 两者本来就是
+         同一件事（停掉会动会闪的东西），拆两个开关只会让人不知道点哪个。
+       · 「色盲模式」有红绿 / 蓝黄 / 灰度三种，开关表达不了三态，因此不再并排
+         摆第四个开关，而是把「高对比」一起收进「配色模式」单选组：
+         标准 / 高对比 / 红绿色弱 / 蓝黄色弱 / 灰度。一项只出一个控件。 */ -}}
 <div class="set-root" id="set-root">
   <div class="set-head">
     <strong class="set-title">设置</strong>
@@ -27,7 +34,7 @@
     <div class="set-row">
       <span class="set-label">
         <span class="set-name" id="set-big-name">大字号</span>
-        <span class="set-desc">正文、按钮与排行榜整体放大</span>
+        <span class="set-desc">正文、按钮、排行榜与这一页的字都放大一档</span>
       </span>
       <button type="button" class="set-sw" id="set-big" role="switch" aria-checked="false" aria-labelledby="set-big-name">
         <span class="set-sw-knob" aria-hidden="true"></span>
@@ -36,26 +43,31 @@
 
     <div class="set-row">
       <span class="set-label">
-        <span class="set-name" id="set-calm-name">减少动效</span>
-        <span class="set-desc">关掉卡片抬升、图片缩放与界面过渡</span>
+        <span class="set-name" id="set-calm-name">减少动效与闪烁</span>
+        <span class="set-desc">停掉过渡、滚动动画与来回闪的提示；游戏画面不再抖动</span>
       </span>
       <button type="button" class="set-sw" id="set-calm" role="switch" aria-checked="false" aria-labelledby="set-calm-name">
         <span class="set-sw-knob" aria-hidden="true"></span>
       </button>
     </div>
 
-    <div class="set-row">
+    <div class="set-row set-row-stack">
       <span class="set-label">
-        <span class="set-name" id="set-hc-name">高对比</span>
-        <span class="set-desc">加深文字与边框，弱化背景图与半透明层</span>
+        <span class="set-name" id="set-mode-name">配色模式</span>
+        <span class="set-desc">整站一起换，不只是这一页；游戏里另有各自独立的色盲辅助</span>
       </span>
-      <button type="button" class="set-sw" id="set-hc" role="switch" aria-checked="false" aria-labelledby="set-hc-name">
-        <span class="set-sw-knob" aria-hidden="true"></span>
-      </button>
+      <div class="set-seg" id="set-mode" role="radiogroup" aria-labelledby="set-mode-name">
+        <button type="button" class="set-seg-btn" role="radio" aria-checked="true" data-mode="standard">标准</button>
+        <button type="button" class="set-seg-btn" role="radio" aria-checked="false" data-mode="hc">高对比</button>
+        <button type="button" class="set-seg-btn" role="radio" aria-checked="false" data-mode="cb-rg">红绿色弱</button>
+        <button type="button" class="set-seg-btn" role="radio" aria-checked="false" data-mode="cb-by">蓝黄色弱</button>
+        <button type="button" class="set-seg-btn" role="radio" aria-checked="false" data-mode="mono">灰度</button>
+      </div>
+      <p class="set-mode-note" id="set-mode-note" aria-live="polite"></p>
     </div>
 
     <p class="set-hint" id="set-hint" role="status" aria-live="polite"></p>
-    <button type="button" class="set-reset" id="set-reset">恢复默认（深色 · 全部关闭）</button>
+    <button type="button" class="set-reset" id="set-reset">恢复默认（深色 · 标准配色 · 全部关闭）</button>
   </section>
 
   <section class="set-card" aria-labelledby="set-h-more">
@@ -68,7 +80,7 @@
          搬到首页设置页。这里沿用 pwa.js / i18n.js 已经在用的元素 id，
          两个脚本全站加载、按 id 找按钮，搬过来不用改它们一行代码。 */}}
   <section class="set-card" aria-labelledby="set-h-install">
-    <h2 class="set-h" id="set-h-install">安装到桌面</h2>
+    <h2 class="set-h" id="set-h-install" data-i18n="me.install">安装到桌面</h2>
     <p class="set-note">装好后断网也能打开，启动更快，不占额外空间。安卓 / 桌面 Chrome 会直接弹安装框；iOS 用 Safari 的「分享 → 添加到主屏幕」。</p>
     <button type="button" class="set-btn" id="me-pwa-btn">安装 / 添加到主屏幕</button>
     <p class="set-note" id="me-pwa-hint" role="status" aria-live="polite"></p>
@@ -87,7 +99,7 @@
       不跟账号同步，换设备不会互相影响。
     </p>
     <p class="set-note">
-      游戏内的玩法设置（音效、色盲辅助、自定义按键等）仍在各游戏自己的「⚙ 设置」面板里；
+      游戏内的玩法设置（音效、色盲辅助、自定义按键等）仍在各游戏自己的设置面板里；
       从这里也能进入：<a href="/games/">先去小游戏</a>。
     </p>
   </section>

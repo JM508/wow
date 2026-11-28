@@ -411,35 +411,71 @@ html[data-theme="dark"]:not([data-ag-bg]) .run-foot b {
 }
 
 /* ═══════════════════════════════════════════════════════════════
-   无障碍选项（2026-10-17，第 34 项）：个人中心「设置」里的三个开关，
-   落在 <html> 的 class 上，全站四个游戏一起生效。
-   只放大文字与控件，不缩放画布 —— 画布缩放会糊，游戏内的字号由各自
-   的 canvas 逻辑按像素绘制，这里管不到。
+   无障碍选项（2026-10-17 首版；2026-11-28 重做）
+   ──────────────────────────────────────────────────────────────
+   全部落在 <html> 的 class 上，全站生效（含 /settings/ 自己）。
+   2026-11-28 修的是「点了开关没反应」：原来 body 写死 18px，而正文本来就是
+   18px，等于这一项完全没效果；榜单行、设置页自己那一堆 15px 也没跟着放大。
+   现在按「正文 / 卡片 / 榜单 / 面板」四组分别抬一档，看得见才算数。
    ═══════════════════════════════════════════════════════════════ */
-html.a11y-big body { font-size: 18px; }
-html.a11y-big .games-name { font-size: 20px; }
-html.a11y-big .games-meta { font-size: 14px; }
+html.a11y-big body { font-size: 21px; }
+/* 设置页自己 */
+html.a11y-big .set-title { font-size: 25px; }
+html.a11y-big .set-sub { font-size: 15px; }
+html.a11y-big .set-h { font-size: 16px; }
+html.a11y-big .set-name { font-size: 18px; }
+html.a11y-big .set-desc,
+html.a11y-big .set-mode-note { font-size: 14px; }
+html.a11y-big .set-note,
+html.a11y-big .set-foot { font-size: 16px; }
+html.a11y-big .set-btn,
+html.a11y-big .set-reset,
+html.a11y-big .set-seg-btn { font-size: 16px; }
+html.a11y-big .set-hint { font-size: 14px; }
+/* 游戏合集页 */
+html.a11y-big .games-name { font-size: 21px; }
+html.a11y-big .games-meta { font-size: 15px; }
+html.a11y-big .games-go { font-size: 16px; }
+/* 游戏内的状态条与按钮 */
 html.a11y-big .snake-stat,
 html.a11y-big .ms-stat,
 html.a11y-big .ttt-score,
-html.a11y-big .run-hud { font-size: 15px; }
+html.a11y-big .run-hud { font-size: 16px; }
 html.a11y-big .snake-btn,
 html.a11y-big .ms-rank-btn,
 html.a11y-big .ttt-btn,
-html.a11y-big .run-shop-btn { font-size: 15px; padding: 8px 14px; }
+html.a11y-big .run-shop-btn { font-size: 16px; padding: 9px 15px; }
+/* 个人中心与榜单行 */
 html.a11y-big .me-nick { font-size: 22px; }
 html.a11y-big .me-hint { font-size: 13px; }
+html.a11y-big .ms-rank-row,
+html.a11y-big .grank-row { font-size: 16px; }
+html.a11y-big .ms-rank-mine-t,
+html.a11y-big .grank-near-t { font-size: 15px; }
+html.a11y-big .ms-rank-day,
+html.a11y-big .grank-day,
+html.a11y-big .grank-status { font-size: 14px; }
+/* 账号页 */
+html.a11y-big .ac-id-text strong { font-size: 18px; }
+html.a11y-big .ac-fact { font-size: 16px; }
 
-/* 减少动效：连 CSS 动画/过渡一起停掉（含 prefers-reduced-motion 已经在做的那些） */
+/* 减少动效与闪烁：连 CSS 动画/过渡一起停掉（含 prefers-reduced-motion 已经在做的那些）。
+   2026-11-28 起「减少闪烁」并入这一项 —— 闪烁在网页上就是循环动画，
+   拆成两个开关只会让人不知道点哪个。 */
 html.a11y-calm *,
 html.a11y-calm *::before,
 html.a11y-calm *::after {
   animation-duration: 0.001ms !important;
+  animation-delay: 0s !important;
   animation-iteration-count: 1 !important;
   transition-duration: 0.001ms !important;
+  transition-delay: 0s !important;
   scroll-behavior: auto !important;
 }
 html.a11y-calm .tap-ripple { display: none; }
+/* 壁纸淡入是 JS 逐帧改 opacity，CSS 停不掉，这里直接给终态 */
+html.a11y-calm .wp-item img { opacity: 1 !important; }
+html.a11y-calm .wp-skel { display: none; }
 
 /* 高对比：加深正文与边框、去掉渐变底（低视力下渐变上的白字最糊） */
 html.a11y-hc { --primary: #000; --secondary: #333; --border: #000; }
@@ -452,6 +488,39 @@ html.a11y-hc[data-theme="dark"] .me-sw.is-on,
 html.a11y-hc[data-theme="dark"] .run-primary { background: #fff; color: #000; }
 html.a11y-hc .games-row { border-color: #000; }
 html.a11y-hc[data-theme="dark"] .games-row { border-color: #fff; }
+
+/* ══ 配色模式（2026-11-28）：色盲友好 / 灰度 ══
+   本站界面本来就接近黑白，真正靠「红 / 绿」区分的只有六张游戏卡片的悬停底色
+   与收藏心形。所以色盲模式改的就是这些地方，加上画布的明暗对比：
+     · 红绿色弱：红绿这一对换成「蓝的明度阶梯」，不再用色相区分
+     · 蓝黄色弱：蓝黄这一对换成「青 / 品红」，这一对 tritan 也分得开
+     · 灰度：整站去色
+   注：filter 只能挂在 <html> 上 —— 挂 <body> 会让 position:fixed 的弹层
+   跟着页面滚动跑偏（已实测：body 加 filter 后滚动 600px，fixed 元素 top 从 20
+   变成 -580；挂 html 则始终是 20）。 */
+html.a11y-cb-rg .games-ms:hover { background: linear-gradient(135deg, #12335f, #1f5f9e); }
+html.a11y-cb-rg .games-run:hover { background: linear-gradient(135deg, #1c4f8a, #2f7fc8); }
+html.a11y-cb-rg .games-ttt:hover { background: linear-gradient(135deg, #1f6f96, #3a9ad0); }
+html.a11y-cb-rg .games-snake:hover { background: linear-gradient(135deg, #3f5f8f, #7fa8d8); }
+html.a11y-cb-rg .games-2048:hover { background: linear-gradient(135deg, #2a3f7f, #5b6fd0); }
+html.a11y-cb-rg .games-wf:hover { background: linear-gradient(135deg, #0f2e52, #2a6ea8); }
+html.a11y-cb-rg .wp-fav.is-fav svg { fill: #1f5f9e; stroke: #1f5f9e; }
+html.a11y-cb-rg .wp-fav.is-fav { color: #1f5f9e; }
+html.a11y-cb-rg canvas { filter: saturate(0.85) contrast(1.14); }
+
+html.a11y-cb-by .games-ms:hover { background: linear-gradient(135deg, #0f7a8a, #23b0b8); }
+html.a11y-cb-by .games-run:hover { background: linear-gradient(135deg, #7a2f8a, #b04fb8); }
+html.a11y-cb-by .games-ttt:hover { background: linear-gradient(135deg, #12666f, #2a9aa8); }
+html.a11y-cb-by .games-snake:hover { background: linear-gradient(135deg, #8a2f6a, #c05f9a); }
+html.a11y-cb-by .games-2048:hover { background: linear-gradient(135deg, #6a2f8a, #a05fc0); }
+html.a11y-cb-by .games-wf:hover { background: linear-gradient(135deg, #0f5a66, #2f90a0); }
+html.a11y-cb-by .wp-fav.is-fav svg { fill: #b03a8a; stroke: #b03a8a; }
+html.a11y-cb-by .wp-fav.is-fav { color: #b03a8a; }
+html.a11y-cb-by canvas { filter: saturate(0.85) contrast(1.14); }
+
+html.a11y-mono { filter: grayscale(1); }
+/* 灰度下不能靠颜色分辨「已选中 / 危险 / 成功」，补一道边框差 */
+html.a11y-mono .set-seg-btn.is-on { border-color: var(--primary, #1f1f1f); border-width: 2px; }
 
 /* ══ 壁纸页（/wallpapers/）══
    网格 + 分类筛选 + 灯箱。占位底色与图片淡入由 wallpapers.js 用 CSSOM 赋值，
@@ -755,9 +824,51 @@ html.a11y-calm .wp-fav:hover { transform: none; }
 }
 .set-row:first-of-type { border-top: 0; padding-top: 2px; }
 
+/* 单选组那一行：标签在上，选项换行排在下面（2026-11-28） */
+.set-row-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
 .set-label { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .set-name { font-size: 15px; font-weight: 700; }
 .set-desc { font-size: 12px; line-height: 1.6; color: var(--secondary, #888); }
+
+/* 配色模式：五个胶囊，装不下就换行 */
+.set-seg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.set-seg-btn {
+  padding: 7px 14px;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--primary, #1f1f1f);
+  background: transparent;
+  border: 1px solid var(--border, #d5d5d5);
+  border-radius: 999px;
+  cursor: pointer;
+  -webkit-appearance: none;
+  appearance: none;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+}
+.set-seg-btn:hover { border-color: var(--primary, #1f1f1f); }
+.set-seg-btn.is-on {
+  background: var(--primary, #1f1f1f);
+  border-color: var(--primary, #1f1f1f);
+  color: var(--entry, #fff);
+}
+.set-seg-btn:focus-visible { outline: 2px solid #4f8cff; outline-offset: 2px; }
+.set-mode-note {
+  margin: 0;
+  min-height: 16px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--secondary, #888);
+}
 
 /* 开关本体：54x30 药丸，滑块平移 24px */
 .set-sw {

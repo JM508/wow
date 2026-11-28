@@ -21,8 +21,12 @@ const READ_ORIGINS = ["https://wow-blog.app.workbuddy.host"];
 function baseHeaders() {
   return {
     "content-type": JSON_TYPE,
-    /* 榜单数据随时在变，不允许任何中间层缓存 */
+    /* 榜单数据随时在变，不允许任何中间层缓存。
+       cache-control 管浏览器与共享缓存，cdn-cache-control 单独管 Cloudflare 边缘：
+       只写前者时，若哪天有人给 /api/* 加了 Cache Rule，边缘仍会把空榜缓存下来，
+       表现为「提交成功但榜单一直是旧的」。两枚都写，边缘与浏览器各管各的。 */
     "cache-control": "no-store",
+    "cdn-cache-control": "no-store",
     "x-content-type-options": "nosniff"
   };
 }
