@@ -347,6 +347,79 @@
   var factsAt = 0;                   // 上次自动刷新的时间戳（节流用）
   var FACTS_TTL = 30000;             // 自动刷新最短间隔 30 秒
 
+  /* ── 排行榜最好成绩（2026-11-28 换成读 D1）──
+     这里原来读 CLOUD.scores.mine()，那是旧云的 runner_scores（跑酷成绩表），
+     而扫雷 / 木鱼的成绩早就迁到 D1 了 —— 两张表不通，所以登录后这一行
+     永远是「还没有上榜记录」，看起来就像读取失败。现在扫雷、木鱼各查一次，
+     各占一行。
+
+     镜像域没有 Functions：读接口按 hostname 指回主站（与 wfrank.js 同一做法）。 */
+  var D1_ORIGIN = "https://wow-d9s.pages.dev";
+  var MIRROR_HOST = "wow-blog.app.workbuddy.host";
+  function d1Url(p) {
+    return (location.hostname === MIRROR_HOST ? D1_ORIGIN : "") + p;
+  }
+  function d1Json(path, tries) {
+    var n = tries || 2, last = null;
+    function once() {
+      return fetch(d1Url(path), {
+        headers: { "cache-control": "no-cache" },
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(12000) : undefined
+      }).then(function (r) {
+        if (!r.ok) throw new Error("HTTP " + r.status);
+        return r.json();
+      }).catch(function (e) {
+        last = e;
+        if (--n > 0) return new Promise(function (res) { setTimeout(res, 800); }).then(once);
+        throw last;
+      });
+    }
+    return once();
+  }
+  /* 榜上的名字：登录用户是自己的昵称，访客是「访客 N」（与提交成绩时同一个口径） */
+  function rankName() {
+    var n = "";
+    try { n = CLOUD.nick ? (CLOUD.nick() || "") : ""; } catch (e) {}
+    if (!n) { try { n = sessionStorage.getItem("rank-guest-name") || ""; } catch (e) {} }
+    return String(n || "").trim();
+  }
+  function fmtSec(n) {
+    var s = Math.max(0, Math.round(Number(n) || 0));
+    if (s < 60) return s + " 秒";
+    var m = Math.floor(s / 60), r = s % 60;
+    return m + " 分" + (r ? " " + (r < 10 ? "0" + r : r) + " 秒" : "");
+  }
+  function fmtNum(n) {
+    var s = String(Math.max(0, Math.round(Number(n) || 0)));
+    return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+  }
+  var MS_MODES = [["easy", "简单"], ["mid", "中等"], ["hard", "困难"]];
+
+  /* 扫雷：三个固定难度各查一次（daily 每天清零，列出来会误导），只报上榜的。
+     全都没查通时要把错误抛出去 —— 否则调用方只能看到「空」，会把
+     「网络挂了」显示成「还没有上榜记录」，等于把故障说成没成绩。 */
+  function bestMinesweeper(name) {
+    return Promise.all(MS_MODES.map(function (m) {
+      return d1Json("/api/scores/ms?mode=" + m[0] + "&nickname=" + encodeURIComponent(name))
+        .then(function (b) { return { k: m[1], v: (b && b.row) ? Number(b.row.seconds) || 0 : null, ok: true }; })
+        .catch(function () { return { k: m[1], v: null, ok: false }; });
+    })).then(function (rows) {
+      var parts = [], okCount = 0, i;
+      for (i = 0; i < rows.length; i++) {
+        if (rows[i].ok) okCount++;
+        if (rows[i].v !== null) parts.push(rows[i].k + " " + fmtSec(rows[i].v));
+      }
+      if (!okCount) throw new Error("all_failed");
+      return parts.join(" · ");
+    });
+  }
+  function bestWoodfish(name) {
+    return d1Json("/api/scores/wf?nickname=" + encodeURIComponent(name)).then(function (b) {
+      return (b && b.row) ? fmtNum(b.row.clicks) + " 次" : "";
+    });
+  }
+
   function refreshFacts(force) {
     if (!elFacts) return;
     /* 自动触发（renderUser 等）在 30 秒内不重复打网络；手动按钮传 force=true 直接刷 */
@@ -355,13 +428,14 @@
     var seq = ++factsSeq;
     elFacts.innerHTML = fact("云端存档", "读取中…") + fact("排行榜", "读取中…");
 
-    var slots = { wallet: '读取中…', best: '读取中…' };
+    var slots = { wallet: "读取中…", ms: "读取中…", wf: "读取中…" };
 
     function paint() {
       if (seq !== factsSeq) return;          // 已被更新的一批取代，丢弃
       var html = "";
       html += fact("云端存档", slots.wallet);
-      html += fact("我的最好成绩", slots.best);
+      html += fact("扫雷最好成绩", slots.ms);
+      html += fact("木鱼最好成绩", slots.wf);
       elFacts.innerHTML = html;
     }
 
@@ -373,35 +447,37 @@
       } else {
         var row = r.data;
         var ownedN = Array.isArray(row.owned) ? row.owned.length : 0;
-        slots.wallet = (Number(row.coins) || 0) + " 💰 ｜ " + ownedN + " 件皮肤 ｜ " +
+        slots.wallet = (Number(row.coins) || 0) + " 金币 ｜ " + ownedN + " 件皮肤 ｜ " +
           esc(row.skin || "默认") + " / " + esc(row.coin_skin || "默认") + " ｜ 最近同步 " +
           esc(fmtTime(row.updated_at));
       }
       paint();
     });
 
-    CLOUD.scores.mine(1).then(function (m) {
-      if (m.error) {
-        slots.best = "读取失败：" + esc(CLOUD.describe(m.error));
-        paint();
-        return;
-      }
-      if (!m.data || !m.data.length) {
-        slots.best = "还没有上榜记录";
-        paint();
-        return;
-      }
-      var best = Number(m.data[0].score) || 0;
-      slots.best = best + " 分";
+    var name = rankName();
+    if (!name) {
+      slots.ms = "未上榜（登录或用「访客 N」玩一局后自动上榜）";
+      slots.wf = "未上榜（登录或用「访客 N」玩一局后自动上榜）";
       paint();
-      /* 名次是附加信息：单独回来后再补，拿不到就只显示分数 */
-      CLOUD.scores.rankAbove(best).then(function (above) {
-        if (seq !== factsSeq) return;
-        if (above && !above.error) {
-          slots.best = best + " 分（第 " + ((Number(above.count) || 0) + 1) + " 名）";
-          paint();
-        }
-      });
+      return;
+    }
+    bestMinesweeper(name).then(function (v) {
+      if (seq !== factsSeq) return;
+      slots.ms = v || "还没有上榜记录";
+      paint();
+    }).catch(function () {
+      if (seq !== factsSeq) return;
+      slots.ms = "读取失败（榜单可能暂时不可用）";
+      paint();
+    });
+    bestWoodfish(name).then(function (v) {
+      if (seq !== factsSeq) return;
+      slots.wf = v || "还没有上榜记录";
+      paint();
+    }).catch(function () {
+      if (seq !== factsSeq) return;
+      slots.wf = "读取失败（榜单可能暂时不可用）";
+      paint();
     });
   }
 
@@ -546,7 +622,8 @@
   CLOUD.session().then(function (r) {
     if (r && r.data) {
       renderUser();
-      CLOUD.wallet.sync().then(function () { refreshFacts(true); });
+      /* 存档同步完只重画钱包那一行；成绩没变，别再多打一轮榜单接口 */
+      CLOUD.wallet.sync().then(function () { refreshFacts(); });
     } else {
       renderUser();
     }

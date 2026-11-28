@@ -204,6 +204,97 @@ async function submit(request, env) {
 
 /* ═══════════ 入口 ═══════════ */
 
+/* ═══════════ 改：排行榜上的头像 / 昵称（2026-11-28） ═══════════
+   wf_scores 的主键就是昵称，所以改名不是一句 UPDATE 能完事的：
+     1) 先按 device_id 找回属于这台设备的旧行（没有就不动，改了也不是你的）
+     2) 新名字已经有人 → 点击数取两边最大值，再把旧行删掉（与提交时的合并口径一致）
+        新名字没人用 → 直接把昵称改过去
+     3) 只改头像时就是一条 UPDATE，更新行不动 updated_at（那是同分排序用的） */
+async function profile(request, env) {
+  const parsed = await readBody(request);
+  if (parsed.tooLarge) return fail(request, 413, "payload_too_large", "请求体超过 " + MAX_BODY + " 字节");
+  if (parsed.invalid) return fail(request, 400, "invalid_json", "请求体不是合法 JSON");
+  const b = parsed.body || {};
+
+  const deviceId = cleanText(b.deviceId);
+  if (deviceId.length < 8 || deviceId.length > 64) {
+    return fail(request, 400, "invalid_device", "deviceId 长度需在 8-64 之间");
+  }
+  const nickname = cleanText(b.nickname);
+  if (nickname.length < 1 || nickname.length > MAX_NICK) {
+    return fail(request, 400, "invalid_nickname", "昵称长度需在 1-" + MAX_NICK + " 之间");
+  }
+
+  let avatar;
+  if (b.avatar !== undefined) {
+    if (b.avatar === null || b.avatar === "") {
+      avatar = "";
+    } else {
+      const a = String(b.avatar);
+      if (a.length > MAX_AVATAR) return fail(request, 413, "avatar_too_large", "头像超过 " + MAX_AVATAR + " 字节");
+      if (a.indexOf("data:image/") !== 0) return fail(request, 400, "invalid_avatar", "头像需为 data:image/ 开头的图片");
+      avatar = a;
+    }
+  }
+
+  let newNick = null;
+  if (b.newNickname !== undefined && b.newNickname !== null) {
+    const n = cleanText(b.newNickname);
+    if (n !== "" && n !== nickname) {
+      if (n.length > MAX_NICK) return fail(request, 400, "invalid_nickname", "昵称长度需在 1-" + MAX_NICK + " 之间");
+      newNick = n;
+    }
+  }
+
+  if (avatar === undefined && !newNick) {
+    return fail(request, 400, "nothing_to_update", "没有需要更新的字段");
+  }
+
+  const oldRow = await env.DB.prepare(
+    "SELECT nickname, clicks FROM wf_scores WHERE nickname = ?1 AND device_id = ?2"
+  ).bind(nickname, deviceId).first();
+  if (!oldRow) {
+    /* 榜上没有这台设备的行：改名/换脸都没有对象，回 200 免得前端当报错 */
+    return json(request, { ok: true, game: "wf", changed: 0, reason: "no_row" });
+  }
+
+  if (!newNick) {
+    const r = await env.DB.prepare(
+      "UPDATE wf_scores SET avatar = ?1 WHERE nickname = ?2 AND device_id = ?3"
+    ).bind(avatar, nickname, deviceId).run();
+    return json(request, {
+      ok: true, game: "wf", nickname: nickname,
+      changed: (r && r.meta && Number(r.meta.changes)) || 0
+    });
+  }
+
+  const clash = await env.DB.prepare(
+    "SELECT nickname FROM wf_scores WHERE nickname = ?1"
+  ).bind(newNick).first();
+
+  if (clash) {
+    const res = await env.DB.batch([
+      env.DB.prepare(
+        "UPDATE wf_scores SET clicks = MAX(clicks, ?1), avatar = COALESCE(?2, avatar) WHERE nickname = ?3"
+      ).bind(oldRow.clicks, avatar === undefined ? null : avatar, newNick),
+      env.DB.prepare(
+        "DELETE FROM wf_scores WHERE nickname = ?1 AND device_id = ?2"
+      ).bind(nickname, deviceId)
+    ]);
+    let changed = 0;
+    for (const r of (res || [])) changed += (r && r.meta && Number(r.meta.changes)) || 0;
+    return json(request, { ok: true, game: "wf", nickname: newNick, merged: true, changed: changed });
+  }
+
+  const r = await env.DB.prepare(
+    "UPDATE wf_scores SET nickname = ?1, avatar = COALESCE(?2, avatar) WHERE nickname = ?3 AND device_id = ?4"
+  ).bind(newNick, avatar === undefined ? null : avatar, nickname, deviceId).run();
+  return json(request, {
+    ok: true, game: "wf", nickname: newNick,
+    changed: (r && r.meta && Number(r.meta.changes)) || 0
+  });
+}
+
 export async function handleWf(context) {
   const { request, env } = context;
 
@@ -217,7 +308,8 @@ export async function handleWf(context) {
   try {
     if (method === "GET" || method === "HEAD") return await list(env, url, request);
     if (method === "POST") return await submit(request, env);
-    return fail(request, 405, "method_not_allowed", "只支持 GET 与 POST");
+    if (method === "PATCH") return await profile(request, env);
+    return fail(request, 405, "method_not_allowed", "只支持 GET / POST / PATCH");
   } catch (e) {
     console.error("wf api error", e && e.stack ? e.stack : e);
     return fail(request, 500, "internal_error", "数据处理失败，请稍后重试");
