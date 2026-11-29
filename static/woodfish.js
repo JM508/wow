@@ -2,8 +2,9 @@
    敲木鱼（/woodfish/，2026-11-21）
    ──────────────────────────────────────────────────────────────
    · 点一下木鱼：功德 +1、木鱼下压、槌子敲击、飘字、一声「笃」
-   · 音效用 WebAudio 现场合成（噪声瞬态 + 不谐和共鸣模态），不额外下音频文件；
-     第一次点击时才建 AudioContext（浏览器要求用户手势后才能出声）
+   · 音效优先放真实录音 /woodfish-hit.wav（22.05k 单声道 14KB，一次敲击 328ms）；
+     加载中或失败时退回 WebAudio 现场合成的模态音，保证点下去总有声。
+     采样在页面加载时就取并 decode，第一次点击就能听到真声
    · 累计次数存本机 localStorage（wow-wf-count-v1），换设备从 0 起；
      云排行榜只收「这台设备的累计次数」，由 wfrank.js 负责上报
    · 成就交给 gameach.js：本页 report({kind:"tap"}) 累计，1 万次解锁「手指酸痛者」
@@ -45,17 +46,55 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
-  /* ── 音效：合成木鱼「笃」（2026-11-29 重做）──
-     旧的三角波扫频听着是电子「哔」，不像木头。真木鱼是「槌子撞空木腔」，
-     声音可以拆成两层，这里就照这两层合成：
-       1) 击打瞬态 —— 白噪过带通，30ms 内衰完，负责开头那一下「咔」
-       2) 共鸣模态 —— 木块类打击体的模态不是整数倍（取 1 : 2.76 : 5.4 : 8.93），
-          越高的模态频率越高、衰减越快、音量越小；最低那一阶留得最久，
-          构成「笃」的尾巴。频率还带一点下滑，敲下去更实。
-     每次敲击给基频 ±8%、各模态再微失谐，连点不会像复读机；
-     出口挂一个轻压缩，连敲叠加时也不至于削波。 */
+  /* ── 音效 ──
+     首选真实录音（woodfish-hit.wav，从用户给的素材里截取一次敲击：22.05k 单声道、
+     328ms、14KB）。录音永远比合成像，所以采样能播就不合成。
+     采样没就绪就退回合成音，点下去不至于没声：
+       1) 击打瞬态 —— 白噪过带通，32ms 内衰完，负责开头那一下「咔」
+       2) 共鸣模态 —— 木块类打击体的模态不是整数倍（1 : 2.76 : 5.4 : 8.93），
+          越高的模态频率越高、衰减越快、音量越小
+     出口挂轻压缩，连点叠加时不削波。 */
+  var SAMPLE_URL = root.getAttribute("data-hit") || "";
+  var sample = null;          // 解码后的 AudioBuffer
+  var sampleTry = null;       // 只在取一次
   var NOISE = null;
   var bus = null;
+
+  function ensureAudio() {
+    if (audio) return audio;
+    var AC = global.AudioContext || global.webkitAudioContext;
+    if (!AC) return null;
+    try { audio = new AC(); } catch (e) { audio = null; }
+    return audio;
+  }
+
+  /* 页面加载就开始取采样并解码：AudioContext 允许在无手势时创建（suspended），
+     decodeAudioData 也能正常工作，这样第一次点击就是真实声音。
+     真解不出（格式不支持 / 断网）就返回 null，后面走合成。 */
+  function loadSample() {
+    if (sampleTry) return sampleTry;
+    if (!SAMPLE_URL || typeof global.fetch !== "function") return null;
+    var ctx = ensureAudio();
+    if (!ctx) return null;
+    sampleTry = global.fetch(SAMPLE_URL, { cache: "force-cache" })
+      .then(function (r) { return r.ok ? r.arrayBuffer() : null; })
+      .then(function (ab) {
+        if (!ab) return null;
+        return new Promise(function (resolve) {
+          /* 老 Safari 只认回调式，新版两种都支持：两条路都接，resolve 幂等 */
+          var maybe = ctx.decodeAudioData(
+            ab,
+            function (buf) { sample = buf; resolve(buf); },
+            function () { resolve(null); }
+          );
+          if (maybe && maybe.then) {
+            maybe.then(function (buf) { sample = buf; resolve(buf); }, function () { resolve(null); });
+          }
+        });
+      })
+      .catch(function () { return null; });
+    return sampleTry;
+  }
 
   /* 出口总线：只建一次，压缩器兜底连点造成的峰值叠加（只做轻压缩，别把瞬态压扁） */
   function busNode() {
@@ -76,6 +115,19 @@
     return bus;
   }
 
+  /* 播采样：每次新建一个 source，连点可以叠着响，延迟几乎为零 */
+  function playSample() {
+    var src = audio.createBufferSource();
+    src.buffer = sample;
+    /* ±2% 的播放速率抖动：人耳几乎听不出，但连点几十下不会像一段循环素材 */
+    src.playbackRate.value = 0.98 + Math.random() * 0.04;
+    var g = audio.createGain();
+    g.gain.value = 0.62;
+    src.connect(g);
+    g.connect(busNode());
+    src.start(audio.currentTime + 0.001);
+  }
+
   /* 噪声缓冲复用一个：60ms 白噪，够一次瞬态用，起点再随机偏移 */
   function noiseBuffer() {
     if (NOISE) return NOISE;
@@ -86,30 +138,24 @@
     return NOISE;
   }
 
-  /* 基频：小木鱼大约在 550~700Hz，太低就成「咚」了 */
-  var PITCH = 560;
+  /* 合成兜底：基频 730Hz（照原素材的频谱峰），衰减比采样略长一点，听着不发干 */
+  var PITCH = 730;
   /* [频率比, 振幅, 衰减秒] */
   var MODES = [
-    [1.00, 0.90, 0.340],
-    [2.76, 0.46, 0.160],
-    [5.40, 0.20, 0.080],
-    [8.93, 0.09, 0.045]
+    [1.00, 0.90, 0.300],
+    [2.44, 0.44, 0.140],
+    [3.86, 0.18, 0.070],
+    [6.20, 0.08, 0.040]
   ];
 
-  function knock() {
+  function knockSynth() {
     try {
-      if (!audio) {
-        var AC = global.AudioContext || global.webkitAudioContext;
-        if (!AC) return;
-        audio = new AC();
-      }
-      if (audio.state === "suspended" && audio.resume) audio.resume();
       var t = audio.currentTime + 0.001;    // 留 1ms，别让包络落在这之前
       var out = audio.createGain();
       out.gain.value = 1.0;
       out.connect(busNode());
 
-      var f0 = PITCH * (0.94 + Math.random() * 0.12);
+      var f0 = PITCH * (0.96 + Math.random() * 0.08);
       for (var i = 0; i < MODES.length; i++) {
         var m = MODES[i];
         var f = f0 * m[0] * (1 + (Math.random() - 0.5) * 0.02);
@@ -117,12 +163,12 @@
         var g = audio.createGain();
         osc.type = "sine";
         osc.frequency.setValueAtTime(f, t);
-        osc.frequency.exponentialRampToValueAtTime(f * 0.95, t + m[2]);
-        /* 包络：3ms 起音 → 35ms 收到 28%（这一下是「笃」的实体）
+        osc.frequency.exponentialRampToValueAtTime(f * 0.96, t + m[2]);
+        /* 包络：3ms 起音 → 30ms 收到 22%（这一下是「笃」的实体）
            → 剩下的按模态各自衰减成余韵。纯单向指数衰减会从头就掉太快，听着发闷。 */
         g.gain.setValueAtTime(0.0001, t);
         g.gain.exponentialRampToValueAtTime(m[1], t + 0.003);
-        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, m[1] * 0.28), t + 0.035);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, m[1] * 0.22), t + 0.030);
         g.gain.exponentialRampToValueAtTime(0.0002, t + m[2]);
         osc.connect(g);
         g.connect(out);
@@ -134,17 +180,27 @@
       nz.buffer = noiseBuffer();
       var bp = audio.createBiquadFilter();
       bp.type = "bandpass";
-      bp.frequency.value = 2800 * (0.85 + Math.random() * 0.3);
+      bp.frequency.value = 3200 * (0.85 + Math.random() * 0.3);
       bp.Q.value = 1.1;
       var ng = audio.createGain();
       ng.gain.setValueAtTime(0.5, t);
-      ng.gain.exponentialRampToValueAtTime(0.0002, t + 0.032);
+      ng.gain.exponentialRampToValueAtTime(0.0002, t + 0.030);
       nz.connect(bp);
       bp.connect(ng);
       ng.connect(out);
       nz.start(t, Math.random() * 0.02);
-      nz.stop(t + 0.04);
+      nz.stop(t + 0.038);
     } catch (e) { /* 没声卡 / 被策略拦：静默失败，不影响敲 */ }
+  }
+
+  function knock() {
+    try {
+      if (!ensureAudio()) return;
+      if (audio.state === "suspended" && audio.resume) audio.resume();
+      if (sample) { playSample(); return; }
+      knockSynth();
+      loadSample();     // 首次点击采样还没到，一边响一边继续等
+    } catch (e) { /* 同上 */ }
   }
 
   /* ── 飘字：功德 +1 ──
@@ -265,6 +321,7 @@
   count = loadCount();
   paint();
   syncAch();
+  loadSample();          // 预热敲击音：首屏不抢带宽，但点下去之前就该解码好
 
   global.WowWoodfish = {
     count: function () { return count; },

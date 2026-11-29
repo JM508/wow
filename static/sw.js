@@ -33,7 +33,7 @@ var PRECACHE = [
   '/tictactoe.js', '/tictactoe.css',
   '/snake.js', '/snake.css', '/grank.js', '/grank.css', '/me.js',
   '/2048.js', '/2048.css', '/stats.js',
-  '/woodfish.js', '/woodfish.css', '/wfrank.js',
+  '/woodfish.js', '/woodfish.css', '/wfrank.js', '/woodfish-hit.wav',
   '/runner.js', '/runner.css', '/skins.js', '/shop.js', '/shop.css',
   '/ach.js', '/ach.css', '/gameach.js', '/rank.js', '/rank.css', '/cloud.js',
   '/account.js', '/account.css', '/age-gate.js', '/age-gate.css',
