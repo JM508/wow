@@ -42,7 +42,7 @@ const DAY_MAX_BY_DEVICE = 400;
 const DAY_MAX_BY_NICK = 200;
 
 /* 访客昵称形态，与前端 GUEST_RE 一致 */
-const GUEST_RE = /^访客 [0-9]{1,3}$/;
+const GUEST_RE = /^访客 [0-9]{1,4}$/;
 
 /* 榜单「今天」按 UTC+8 算：旧实现用浏览器本地时区，跨时区用户看到的 daily 榜不同。
    服务端统一成东八区，所有人看到的是同一份榜。 */

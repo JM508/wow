@@ -16,7 +16,7 @@
 
   var TABLE = "game_scores";
   var LIMIT = 100;
-  var GUEST_RE = /^访客 [0-9]{1,3}$/;
+  var GUEST_RE = /^访客 [0-9]{1,4}$/;
   var AVA_MAX = 40960;                       // 头像 data URL 展示上限（与 D1 里 avatar 列的 CHECK 一致）
   var AVA_CLOUD_MAX = 16384;                 // 旧云表这一列只收 16KB，写之前按它卡
   var AVA_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
@@ -107,13 +107,15 @@
 
   if (titleEl) titleEl.textContent = rootEl.getAttribute("data-title") || "排行榜";
 
-  /* ── 我的身份与昵称（与跑酷榜 / 扫雷榜同一套规则） ── */
+  /* ── 我的身份与昵称（与跑酷榜 / 扫雷榜同一套规则） ──
+     访客名同步取（2026-11-29 修）：guestName() 是异步的，直接判断永远为假。 */
   function me() {
     var c = cloud();
     if (!c) return { guest: true, name: "访客" };
     if (c.user && c.user()) return { guest: false, name: c.nickOrDefault() };
-    var g = (c.scores && c.scores.guestName) ? c.scores.guestName() : "";
-    return { guest: true, name: GUEST_RE.test(g) ? g : "" };
+    var g = (c.scores && c.scores.guestNameSync) ? c.scores.guestNameSync() : "";
+    if (typeof g !== "string" || !GUEST_RE.test(g)) g = "访客 0";
+    return { guest: true, name: g };
   }
 
   /* ═══════════ 读取榜单 ═══════════
