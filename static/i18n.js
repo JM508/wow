@@ -57,18 +57,18 @@
     "tools.drop": "Choose a photo from your device",
     "tools.drops": "See the difference",
     "tools.pick": "Choose image",
+    "tools.mc": "Real-CUGAN",
+    "tools.mc.d": "Anime (bilibili), best quality",
     "tools.m6b": "Real-ESRGAN",
-    "tools.m6b.d": "Anime / illustration, 4x",
-    "tools.msw": "Swin2SR",
-    "tools.msw.d": "Real photos, 2x",
+    "tools.m6b.d": "General upscaling, fast",
     "tools.run": "Enhance",
     "tools.save": "Save image",
     "tools.about": "Notes",
     "tools.about1": "Everything runs in your browser (single-threaded WASM). The image is never uploaded and works offline.",
     "tools.about2": "The first run downloads the runtime and model (~18 MB), then it comes from the browser cache. The bar may pause for a few seconds while that happens.",
-    "tools.about3": "To keep memory in check, oversized inputs are shrunk first: 512px for the 4× anime model, 384px for the 2× photo model.",
+    "tools.about3": "To keep memory in check, oversized inputs are shrunk first: 384px for Real-CUGAN (2×), 512px for Real-ESRGAN (4×).",
     "tools.about4": "One image at a time, and memory is released as soon as the job finishes. It runs single-threaded, so a picture usually takes from ten-odd seconds to a minute; bigger images take longer.",
-    "tools.about5": "Use the anime model for line art and illustrations, Swin2SR for real photos and portraits.",
+    "tools.about5": "Real-CUGAN is best for line art and anime illustrations; Real-ESRGAN is steadier on real photos and scenery.",
     "tools.home": "Back home",
     "tools.back": "Back to tools",
     "tools.wp": "Browse wallpapers"
@@ -126,7 +126,7 @@
     },
     "/tools/upscale/": {
       t: "Image upscaling",
-      d: "Upscale images on your own device: Real-ESRGAN 6B (4×) for anime and art, Swin2SR (2×) for photos. Nothing is uploaded."
+      d: "Upscale images on your own device: Real-CUGAN (2x) for anime and art, Real-ESRGAN (4x) for everything else. Nothing is uploaded."
     }
   };
 
