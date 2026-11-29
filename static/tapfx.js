@@ -6,6 +6,8 @@
    · 悬停放大 + 阴影加深由各自页面的 CSS 负责，这里只补涟漪。
    · 网格格子（扫雷 .ms-cell、井字棋 .ttt-cell）不参与：
      它们的 innerHTML 会被插旗 / 落子整块重写，往里塞节点容易打架。
+   · 敲木鱼的大木鱼（.wf-fish-btn）不参与（2026-11-29）：木鱼自己已经有
+     下压 + 飘字 + 音效三重反馈，再叠一层水波显得吵，用户要求去掉。
    · 尊重 prefers-reduced-motion：系统开了「减少动态效果」就整个不启用。
    · 外链脚本、无内联代码（CSP 同源白名单）。
    ══════════════════════════════════════════════════════════════ */
@@ -13,7 +15,7 @@
   "use strict";
 
   var SEL = "button, .games-row, .games-entry-btn, .site-back";
-  var SKIP = /(^|\s)(ms-cell|ttt-cell)(\s|$)/;
+  var SKIP = /(^|\s)(ms-cell|ttt-cell|wf-fish-btn)(\s|$)/;
 
   function reduced() {
     try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
