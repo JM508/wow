@@ -8,7 +8,8 @@
    · 上报走节流：只有「比上次上报更大」才真发，切页 / 隐藏时补最后一次
    · 头像与昵称改了会收到 rank:nick-changed / rank:avatar-changed 事件，
      榜单开着就立刻重取，不用刷新页面
-   · 镜像域没有 Functions：API 指回主站，写入一律跳过（只读）
+   · 镜像域没有 Functions：API 整体指回主站，读写都走主站的 D1 链路
+     （2026-11-29 起主站对镜像域放行 /api/scores/* 的 POST，镜像也能上报）
    ══════════════════════════════════════════════════════════════ */
 (function (global) {
   "use strict";
@@ -113,7 +114,7 @@
       if (cur.err) statusEl.textContent = cur.err === "unavailable"
         ? "云服务暂时不可用，稍后再看（敲木鱼照常玩）。"
         : "排行榜加载失败，稍后重试。";
-      else statusEl.textContent = cur.loading ? "加载中…" : (onMirror ? "镜像站只读，次数请回主站上报。" : "");
+      else statusEl.textContent = cur.loading ? "加载中…" : "";
       statusEl.className = "ms-rank-status" + (cur.err ? " is-err" : "");
     }
     if (!listEl) return;
@@ -187,10 +188,10 @@
 
   /* ── 上报 ──
      只有比上次上报更大才发，且同一时刻只允许一个请求在飞。
-     镜像域不发（没有 Functions），登录与否都靠 deviceId 归属。 */
+     镜像域也上报（API 指向主站），归属仍靠 deviceId。 */
   function report(n) {
     n = Math.floor(Number(n) || 0);
-    if (n <= 0 || n <= lastSent || onMirror || inflight) return Promise.resolve(null);
+    if (n <= 0 || n <= lastSent || inflight) return Promise.resolve(null);
     if (!ready()) return Promise.resolve(null);
     var who = me();
     if (!who.name) return Promise.resolve(null);

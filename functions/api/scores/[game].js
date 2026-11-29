@@ -20,8 +20,10 @@ const KNOWN = ["ms", "runner", "ttt", "snake", "wf"]; // 站内存在的游戏�
 export async function onRequest(context) {
   const { request, params } = context;
 
-  /* 镜像域只读跨域用得到预检；写入不在这里放行 */
-  if (request.method.toUpperCase() === "OPTIONS") return preflight(request);
+  /* 镜像域没有 Functions：读榜走跨域 GET，提交成绩与头像昵称同步走跨域
+     POST / PATCH（2026-11-29 起对镜像域放开，见 _lib/http.js 的 WRITE_PATHS）。
+     预检要同时放行这几种方法，否则浏览器会在 OPTIONS 这一步就拦下写入。 */
+  if (request.method.toUpperCase() === "OPTIONS") return preflight(request, { write: true });
 
   const game = String((params && params.game) || "").toLowerCase();
 

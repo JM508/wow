@@ -64,7 +64,7 @@ const HEADERS_FILE = path.join(ROOT, '_headers');
 const CSP_FALLBACK =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; " +
   "img-src 'self' data: blob:; " +
-  "font-src 'self'; connect-src 'self' https://wow-blog.app.workbuddy.host; " +
+  "font-src 'self'; connect-src 'self' https://wow-blog.app.workbuddy.host https://wow-d9s.pages.dev; " +
   "worker-src 'self' blob:; " +
   "object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; " +
   'upgrade-insecure-requests';
