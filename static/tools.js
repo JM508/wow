@@ -3,8 +3,9 @@
    ──────────────────────────────────────────────────────────────
    库：upscalejs v2.1.0（ONNX Runtime Web 1.24 内核，MIT）
        → /tools/upscale/upscalejs.es.js（ESM，仅在点开始时动态 import）
-   模型：/tools/upscale/models/RealESRGAN/RealESRGAN_x4plus_anime_6B_uint8.ort（4×）
-        /tools/upscale/models/Swin2SR/swin2SR_uint8.ort（2×）
+   模型：/tools/upscale/models/RealCUGAN/realcugan_2x_nodenoise.onnx（2×，动漫，Real-CUGAN Pro no-denoise）
+        /tools/upscale/models/RealESRGAN/animevideov3_x2_256.onnx（2×，通用，Real-ESRGAN animevideov3）
+   取值依据：与 Pixiv-Shaft 的 upscale 模块一致（Real-CUGAN -n 0 / Real-ESRGAN v3-anime x2）
    运行环境：/tools/upscale/js/ort-wasm-simd-threaded.wasm
 
    硬约束（按站点预算与稳定性定的，不要随手改）：
@@ -28,12 +29,12 @@
      库在 Blob worker 里用 import() 加载 ort-wasm-simd-threaded.mjs，
      blob: 上下文里解析不了以 / 开头的模块说明符。 */
   var BASE = new URL("/tools/upscale/", window.location.href).href;
-  var MAX_IN = { "6B": 512, Swin2SR: 384 };    // 入口长边上限（按实测耗时定的，别随手放大）
-  var FACTOR = { "6B": 4, Swin2SR: 2 };
-  var TILE = { "6B": 256, Swin2SR: 64 };       // 模型分块边长，用于估时
+  var MAX_IN = { RealESRGAN: 512, RealCUGAN: 384 };   // 入口长边上限（按实测耗时定的，别随手放大）
+  var FACTOR = { RealESRGAN: 4, RealCUGAN: 2 };       // animevideov3 这个 ONNX 是 x4（256→1024），CUGAN 是 up2x
+  var TILE = { RealESRGAN: 256, RealCUGAN: 384 };     // 模型分块边长，用于估时（CUGAN 整图一块，避免接缝）
   var MAX_DECODE = 6000;                       // 超过就不解，直接提示先缩小
   var MAX_FILE_MB = 20;
-  var SPEED_KEY = "wow-tool-speed-v1";         // { "6B": 每块毫秒, "Swin2SR": 每块毫秒 }
+  var SPEED_KEY = "wow-tool-speed-v1";         // { "6B": 每块毫秒, "RealCUGAN": 每块毫秒 }
   var PRE_PCT = 22;                            // 进度条前 22% 给「下载运行环境与模型」，剩下给计算
 
   var root = document.getElementById("tool-upscale");
@@ -65,7 +66,7 @@
   var state = {
     bitmap: null,      // 当前选中的原图（ImageBitmap）
     name: "image",
-    model: "6B",
+    model: "RealCUGAN",
     busy: false,
     upscaler: null,
     upModel: "",
@@ -98,17 +99,17 @@
           不再等库在 worker 里下完才从 0 直接跳到下一档。
      库随后仍会 fetch 同一批 URL，命中 HTTP 缓存不再走网络。 */
   var WARM = {
-    "6B": [
+    RealESRGAN: [
       "upscalejs.es.js",
       "js/ort-wasm-simd-threaded.mjs",
       "js/ort-wasm-simd-threaded.wasm",
-      "models/RealESRGAN/RealESRGAN_x4plus_anime_6B_uint8.ort"
+      "models/RealESRGAN/animevideov3_x2_256.onnx"
     ],
-    Swin2SR: [
+    RealCUGAN: [
       "upscalejs.es.js",
       "js/ort-wasm-simd-threaded.mjs",
       "js/ort-wasm-simd-threaded.wasm",
-      "models/Swin2SR/swin2SR_uint8.ort"
+      "models/RealCUGAN/realcugan_2x_nodenoise.onnx"
     ]
   };
   var warmed = {};                    // model -> Promise（同一模型只下一次）
@@ -217,7 +218,7 @@
 
   function pickModel() {
     var el = root.querySelector('input[name="tol-model"]:checked');
-    return el ? el.value : "6B";
+    return el ? el.value : "RealCUGAN";
   }
 
   function syncModelUI() {
@@ -342,6 +343,41 @@
     });
   }
 
+  /* ── 固定输入尺寸的模型要补边 ────────────────────────────
+     animevideov3 的 ONNX 图输入写死 256×256，图不是 256 整数倍时最后一行/列
+     必须凑满。以前靠库读到透明黑，模型把黑边当真实像素，输出右边、下边会发白
+     （实测 256px 输入右下角 255,255,251，背景本应 244,239,230）。
+     这里用「拉伸最后一列/行」补齐，算完再裁掉，模型看不到黑边。 */
+  var FIXED_TILE = { RealESRGAN: 256 };
+
+  function padForModel(model, bmp) {
+    var t = FIXED_TILE[model];
+    if (!t) return Promise.resolve({ bmp: bmp, w: bmp.width, h: bmp.height });
+    var W = Math.ceil(bmp.width / t) * t, H = Math.ceil(bmp.height / t) * t;
+    if (W === bmp.width && H === bmp.height) {
+      return Promise.resolve({ bmp: bmp, w: bmp.width, h: bmp.height });
+    }
+    var c = document.createElement("canvas");
+    c.width = W;
+    c.height = H;
+    var g = c.getContext("2d");
+    if (!g) return Promise.resolve({ bmp: bmp, w: bmp.width, h: bmp.height });
+    g.drawImage(bmp, 0, 0);
+    if (W > bmp.width) {
+      g.drawImage(bmp, bmp.width - 1, 0, 1, bmp.height, bmp.width, 0, W - bmp.width, bmp.height);
+      if (H > bmp.height) {
+        g.drawImage(bmp, bmp.width - 1, bmp.height - 1, 1, 1,
+                    bmp.width, bmp.height, W - bmp.width, H - bmp.height);
+      }
+    }
+    if (H > bmp.height) {
+      g.drawImage(bmp, 0, bmp.height - 1, bmp.width, 1, 0, bmp.height, bmp.width, H - bmp.height);
+    }
+    return createImageBitmap(c).then(function (nb) {
+      return { bmp: nb, w: bmp.width, h: bmp.height };
+    });
+  }
+
   /* ── 主流程 ───────────────────────────────────────────── */
   function run() {
     if (state.busy || !state.bitmap) return;
@@ -360,6 +396,8 @@
     var capped = null;
     var out = null;
     var tStart = 0;
+    var visW = 0, visH = 0;      // 去掉补边后真正对外的尺寸（capped 坐标系）
+    var shrunk = false;          // 入口是否被缩过
 
     Promise.resolve()
       .then(function () {
@@ -367,13 +405,21 @@
       })
       .then(function (input) {
         capped = input;
-        /* 先报下载进度（真实字节），再进计算阶段；两段共用一条进度条，
-           所以不会再出现「停在 25% 好几秒」那种一格一格的观感。 */
-        say("正在准备运行环境…");
-        return warmModel(model, function (p) {
-          var v = p * PRE_PCT;
-          progress(v, true);
-          say(p >= 1 ? "运行环境已就绪，开始计算…" : "正在准备运行环境… " + Math.round(v) + "%");
+        shrunk = (input !== state.bitmap);
+        return padForModel(model, input).then(function (p) {
+          /* 补边会产生新位图；capInput 缩出来的那张中间图也要还回去 */
+          if (p.bmp !== input && input !== state.bitmap) { try { input.close(); } catch (e) {} }
+          capped = p.bmp;
+          visW = p.w;
+          visH = p.h;
+          /* 先报下载进度（真实字节），再进计算阶段；两段共用一条进度条，
+             所以不会再出现「停在 25% 好几秒」那种一格一格的观感。 */
+          say("正在准备运行环境…");
+          return warmModel(model, function (pct) {
+            var v = pct * PRE_PCT;
+            progress(v, true);
+            say(pct >= 1 ? "运行环境已就绪，开始计算…" : "正在准备运行环境… " + Math.round(v) + "%");
+          });
         }).then(function () {
           return getUpscaler(model);
         });
@@ -390,12 +436,14 @@
       })
       .then(function (result) {
         out = result;
+        var f = FACTOR[model];
+        var cw = Math.max(1, Math.round(visW * f));
+        var ch = Math.max(1, Math.round(visH * f));
         if (tStart) saveSpeed(model, Date.now() - tStart, tilesFor(model, capped.width, capped.height));
-        draw(result);
-        var from = (capped === state.bitmap) ? (state.inW + " × " + state.inH) : (capped.width + " × " + capped.height);
+        draw(result, cw, ch);
+        var from = (visW + " × " + visH) + (shrunk ? "（原图已先缩）" : "");
         if (dimsEl) {
-          dimsEl.textContent = from + " → " + result.width + " × " + result.height +
-            "（" + FACTOR[model] + " 倍" + (capped === state.bitmap ? "" : "，已先缩输入") + "）";
+          dimsEl.textContent = from + " → " + cw + " × " + ch + "（" + f + " 倍）";
         }
         progress(100, true);
         /* 完成后的话术由 draw() 的打包回调负责（「正在打包图片…」→「完成，可以保存了」），
@@ -421,14 +469,16 @@
       });
   }
 
-  function draw(bitmap) {
+  function draw(bitmap, cropW, cropH) {
     if (!canvas) return;
     freeCanvas();
-    canvas.width = bitmap.width;
-    canvas.height = bitmap.height;
+    var w = cropW || bitmap.width, h = cropH || bitmap.height;
+    canvas.width = w;
+    canvas.height = h;
     var ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("画布不可用");
-    ctx.drawImage(bitmap, 0, 0);
+    /* 固定输入尺寸的模型要先补边（见 padForModel），这里只画真正的可见区 */
+    ctx.drawImage(bitmap, 0, 0, w, h, 0, 0, w, h);
     if (outCard) outCard.hidden = false;
     /* 打包状态要如实说：canvastoBlob 是异步的，大图要一两秒。
        以前这里先写「完成，可以保存了」再异步转码，用户在这段时间点保存只会跳回页首。 */

@@ -53,13 +53,15 @@
 /*.wav
   Cache-Control: public, max-age=31536000, immutable
 
-# 工具页的 WASM 运行环境与模型（/tools/upscale/，合计约 25 MB）
+# 工具页的 WASM 运行环境与模型（/tools/upscale/，合计约 20 MB）
 # 文件名带版本/模型名，内容不变，故一年强缓存；升级模型请换文件名。
 /*.wasm
   Cache-Control: public, max-age=31536000, immutable
 /*.mjs
   Cache-Control: public, max-age=31536000, immutable
 /*.ort
+  Cache-Control: public, max-age=31536000, immutable
+/*.onnx
   Cache-Control: public, max-age=31536000, immutable
 
 # ═══ HTML / 元信息：短缓存或协商缓存 ═══
