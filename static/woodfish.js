@@ -2,7 +2,7 @@
    敲木鱼（/woodfish/，2026-11-21）
    ──────────────────────────────────────────────────────────────
    · 点一下木鱼：功德 +1、木鱼下压、槌子敲击、飘字、一声「笃」
-   · 音效用 WebAudio 现场合成（三角波 + 快速衰减），不额外下音频文件；
+   · 音效用 WebAudio 现场合成（噪声瞬态 + 不谐和共鸣模态），不额外下音频文件；
      第一次点击时才建 AudioContext（浏览器要求用户手势后才能出声）
    · 累计次数存本机 localStorage（wow-wf-count-v1），换设备从 0 起；
      云排行榜只收「这台设备的累计次数」，由 wfrank.js 负责上报
@@ -45,9 +45,57 @@
     return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
   }
 
-  /* ── 音效：合成的木鱼「笃」 ──
-     先生一个高频三角波再迅速掉到低频，同时增益 0.2 秒内收到 0，
-     听感接近木鱼被敲一下的「笃」；不依赖任何外部音频文件。 */
+  /* ── 音效：合成木鱼「笃」（2026-11-29 重做）──
+     旧的三角波扫频听着是电子「哔」，不像木头。真木鱼是「槌子撞空木腔」，
+     声音可以拆成两层，这里就照这两层合成：
+       1) 击打瞬态 —— 白噪过带通，30ms 内衰完，负责开头那一下「咔」
+       2) 共鸣模态 —— 木块类打击体的模态不是整数倍（取 1 : 2.76 : 5.4 : 8.93），
+          越高的模态频率越高、衰减越快、音量越小；最低那一阶留得最久，
+          构成「笃」的尾巴。频率还带一点下滑，敲下去更实。
+     每次敲击给基频 ±8%、各模态再微失谐，连点不会像复读机；
+     出口挂一个轻压缩，连敲叠加时也不至于削波。 */
+  var NOISE = null;
+  var bus = null;
+
+  /* 出口总线：只建一次，压缩器兜底连点造成的峰值叠加（只做轻压缩，别把瞬态压扁） */
+  function busNode() {
+    if (bus) return bus;
+    bus = audio.createGain();
+    bus.gain.value = 0.9;
+    var comp = null;
+    try {
+      comp = audio.createDynamicsCompressor();
+      if (comp.threshold) comp.threshold.value = -6;
+      if (comp.knee) comp.knee.value = 4;
+      if (comp.ratio) comp.ratio.value = 4;
+      if (comp.attack) comp.attack.value = 0.003;
+      if (comp.release) comp.release.value = 0.18;
+    } catch (e) { comp = null; }
+    if (comp) { bus.connect(comp); comp.connect(audio.destination); }
+    else bus.connect(audio.destination);
+    return bus;
+  }
+
+  /* 噪声缓冲复用一个：60ms 白噪，够一次瞬态用，起点再随机偏移 */
+  function noiseBuffer() {
+    if (NOISE) return NOISE;
+    var len = Math.floor(audio.sampleRate * 0.06) || 2048;
+    NOISE = audio.createBuffer(1, len, audio.sampleRate);
+    var data = NOISE.getChannelData(0);
+    for (var i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+    return NOISE;
+  }
+
+  /* 基频：小木鱼大约在 550~700Hz，太低就成「咚」了 */
+  var PITCH = 560;
+  /* [频率比, 振幅, 衰减秒] */
+  var MODES = [
+    [1.00, 0.90, 0.340],
+    [2.76, 0.46, 0.160],
+    [5.40, 0.20, 0.080],
+    [8.93, 0.09, 0.045]
+  ];
+
   function knock() {
     try {
       if (!audio) {
@@ -56,18 +104,46 @@
         audio = new AC();
       }
       if (audio.state === "suspended" && audio.resume) audio.resume();
-      var t = audio.currentTime;
-      var osc = audio.createOscillator();
-      var gain = audio.createGain();
-      osc.type = "triangle";
-      osc.frequency.setValueAtTime(430, t);
-      osc.frequency.exponentialRampToValueAtTime(120, t + 0.12);
-      gain.gain.setValueAtTime(0.26, t);
-      gain.gain.exponentialRampToValueAtTime(0.0008, t + 0.17);
-      osc.connect(gain);
-      gain.connect(audio.destination);
-      osc.start(t);
-      osc.stop(t + 0.19);
+      var t = audio.currentTime + 0.001;    // 留 1ms，别让包络落在这之前
+      var out = audio.createGain();
+      out.gain.value = 1.0;
+      out.connect(busNode());
+
+      var f0 = PITCH * (0.94 + Math.random() * 0.12);
+      for (var i = 0; i < MODES.length; i++) {
+        var m = MODES[i];
+        var f = f0 * m[0] * (1 + (Math.random() - 0.5) * 0.02);
+        var osc = audio.createOscillator();
+        var g = audio.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t);
+        osc.frequency.exponentialRampToValueAtTime(f * 0.95, t + m[2]);
+        /* 包络：3ms 起音 → 35ms 收到 28%（这一下是「笃」的实体）
+           → 剩下的按模态各自衰减成余韵。纯单向指数衰减会从头就掉太快，听着发闷。 */
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(m[1], t + 0.003);
+        g.gain.exponentialRampToValueAtTime(Math.max(0.0002, m[1] * 0.28), t + 0.035);
+        g.gain.exponentialRampToValueAtTime(0.0002, t + m[2]);
+        osc.connect(g);
+        g.connect(out);
+        osc.start(t);
+        osc.stop(t + m[2] + 0.02);
+      }
+
+      var nz = audio.createBufferSource();
+      nz.buffer = noiseBuffer();
+      var bp = audio.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 2800 * (0.85 + Math.random() * 0.3);
+      bp.Q.value = 1.1;
+      var ng = audio.createGain();
+      ng.gain.setValueAtTime(0.5, t);
+      ng.gain.exponentialRampToValueAtTime(0.0002, t + 0.032);
+      nz.connect(bp);
+      bp.connect(ng);
+      ng.connect(out);
+      nz.start(t, Math.random() * 0.02);
+      nz.stop(t + 0.04);
     } catch (e) { /* 没声卡 / 被策略拦：静默失败，不影响敲 */ }
   }
 
