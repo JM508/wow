@@ -291,11 +291,14 @@
      头像和昵称存两处：云端跑酷表 + 本机缓存，而排行榜读的是 D1 自己的
      avatar / nickname 列 —— 提交成绩只是抄了一份当时的快照。所以在个人中心
      改完，榜上还是旧脸旧名。这里按 device_id 找回自己的行再改。
-       镜像域没有 Functions，写接口不跨域（预检只放 GET/HEAD），直接跳过；
-       榜单会在下次在榜上提交成绩时自然更新。 */
+       镜像域没有 Functions，所以 PATCH 指回主站（2026-11-29 起主站对镜像域
+       放行 /api/scores/* 的 PATCH，镜像上改头像 / 改名同样能同步到榜）。 */
   var RANK_MIRROR = "wow-blog.app.workbuddy.host";
+  var RANK_MAIN_ORIGIN = "https://wow-d9s.pages.dev";
+  function rankApiBase() {
+    return location.hostname === RANK_MIRROR ? RANK_MAIN_ORIGIN : "";
+  }
   function pushRankProfile(patch) {
-    if (location.hostname === RANK_MIRROR) return Promise.resolve({ ok: false, skipped: true });
     var dev = (CLOUD && CLOUD.scores && CLOUD.scores.deviceId) ? CLOUD.scores.deviceId() : "";
     var nick = (CLOUD && CLOUD.nick) ? (CLOUD.nick() || "") : "";
     if (!dev || !patch || (!patch.nickname && !nick)) return Promise.resolve({ ok: false, skipped: true });
@@ -306,7 +309,7 @@
     if (patch.avatar !== undefined) body.avatar = patch.avatar;
     if (patch.newNickname) body.newNickname = patch.newNickname;
     return Promise.all(["ms", "wf"].map(function (g) {
-      return fetch("/api/scores/" + g, {
+      return fetch(rankApiBase() + "/api/scores/" + g, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify(body)

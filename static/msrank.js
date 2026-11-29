@@ -48,13 +48,12 @@
   var API = "/api/scores/ms";
   var apiState = "unknown";          // unknown | down
 
-  /* ═══════════ 镜像域：读主站，不接写入 ═══════════
+  /* ═══════════ 镜像域：读写都回主站（2026-11-29 起可上报） ═══════════
      镜像域 wow-blog.app.workbuddy.host 没有 Pages Functions，/api/scores/ms 会 404，
-     榜单只能一直落到旧云那张空表上。改成跨域读主站的 D1 榜单（主站的 READ_ORIGINS
-     已放行镜像的 GET，无需改服务端）。
-     写不跨域：预检只放行 GET/HEAD，提交会失败；而镜像也不是成绩入口，
-     所以镜像上直接返回 readonly，让调用方静默跳过 —— 不能像旧云链路那样
-     提示「成绩已上榜」却榜上无名。 */
+     榜单只能一直落到旧云那张空表上。所以镜像上把接口整体指向主站的 D1 链路：
+     主站对镜像域放行 GET / HEAD，以及 /api/scores/* 上的 POST / PATCH
+     （见 functions/_lib/http.js 的 WRITE_PATHS）。
+     镜像也是成绩入口：扫雷打完照样提交、头像昵称改完照样同步到榜。 */
   var MAIN_ORIGIN = "https://wow-d9s.pages.dev";
   var onMirror = location.hostname === "wow-blog.app.workbuddy.host";
   if (onMirror) API = MAIN_ORIGIN + API;
@@ -87,9 +86,9 @@
   }
 
   /* 写：同样三态，只有「链路不可用」才回退，业务性拒绝（400/429）不回退，
-     否则会把一条明显不合法的成绩再往旧云塞一遍。镜像域一律不走这条链路。 */
+     否则会把一条明显不合法的成绩再往旧云塞一遍。
+     镜像域也走这里（API 已经指向主站），跨域预检由主站放行。 */
   function apiPost(row) {
-    if (onMirror) return Promise.resolve(null);
     if (apiState === "down" || typeof fetch !== "function") return Promise.resolve(null);
     return fetch(API, {
       method: "POST",
@@ -342,8 +341,7 @@
     if (statusEl) {
       if (cur.err === "unavailable") statusEl.textContent = cur.errMsg || "离线或云服务不可用，暂时看不到排行榜（离线也能照常玩）。";
       else if (cur.err === "error") statusEl.textContent = "排行榜加载失败，稍后重试。";
-      else statusEl.textContent = cur.loading ? "加载中…"
-        : (onMirror ? "镜像站只读，成绩请回主站提交。" : "");
+      else statusEl.textContent = cur.loading ? "加载中…" : "";
       statusEl.className = "ms-rank-status" + (cur.err ? " is-err" : "");
     }
 
@@ -393,8 +391,6 @@
   }
 
   function submit(mode, seconds) {
-    /* 镜像域不是成绩入口：不写、不排队、不提示，避免「已上榜但榜上没有」 */
-    if (onMirror) return Promise.resolve({ data: null, error: { kind: "readonly" } });
     if (!ready()) {
       var sec0 = Math.round(Number(seconds) || 0);
       if (sec0 > 0) queueOffline(mode, sec0);
