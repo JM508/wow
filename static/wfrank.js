@@ -23,7 +23,7 @@
   var onMirror = location.hostname === MIRROR_HOST;
   var API = (onMirror ? MAIN_ORIGIN : "") + "/api/scores/wf";
   var LIMIT = 100;
-  var GUEST_RE = /^访客 [0-9]{1,3}$/;
+  var GUEST_RE = /^访客 [0-9]{1,4}$/;
   var AVA_MAX = 40960;               // 头像 data URL 长度上限（与 D1 的 CHECK 一致，含动图）
   var AVA_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 
@@ -88,12 +88,15 @@
   }
 
   /* 我的身份：登录用账号昵称，未登录用「访客 N」 */
+  /* 访客名必须同步拿到（2026-11-29 修）：guestName() 是异步的，
+     以前直接塞进 GUEST_RE.test() 永远为假 → name 为空 → 一条都上报不了。 */
   function me() {
     var c = cloud();
     if (!c) return { guest: true, name: "" };
     if (c.user && c.user()) return { guest: false, name: c.nickOrDefault ? c.nickOrDefault() : "玩家" };
-    var g = (c.scores && c.scores.guestName) ? c.scores.guestName() : "";
-    return { guest: true, name: GUEST_RE.test(g) ? g : "" };
+    var g = (c.scores && c.scores.guestNameSync) ? c.scores.guestNameSync() : "";
+    if (typeof g !== "string" || !GUEST_RE.test(g)) g = "访客 0";
+    return { guest: true, name: g };
   }
 
   function apiJson(query) {

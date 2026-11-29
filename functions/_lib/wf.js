@@ -28,7 +28,7 @@ const MAX_BODY = 65536;              // 40KB 的头像 data URL + JSON 包装，
 const AVATAR_MIME = /^data:image\/(png|jpeg|webp|gif)[;,]/i;
 const MAX_CLICKS = 10000000;         // 一千万次，够任何正常人敲十年
 const DAY_MAX_BY_DEVICE = 240;
-const GUEST_RE = /^访客 [0-9]{1,3}$/;
+const GUEST_RE = /^访客 [0-9]{1,4}$/;
 
 function todayStartISO() {
   const d = new Date();

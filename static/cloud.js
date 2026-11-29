@@ -52,7 +52,7 @@
   var DEVICE_KEY    = "runner-device-id";    // 本机随机标识：访客成绩上榜后，登录时凭它过户到账号
   var LEADER_PAGE   = 10;                 // 排行榜每页人数
   var LEADER_LIMIT  = 100;                // 榜单总席位 = 10 页 × 10
-  var GUEST_RE      = /^访客 ([0-9]{1,3})$/;   // 访客昵称格式（与服务端 RLS 校验一致）
+  var GUEST_RE      = /^访客 ([0-9]{1,4})$/;   // 访客昵称格式（与服务端校验一致；4 位给设备派生编号留空间）
   var AVATAR_KEY    = "runner-avatar";       // 我的头像本地缓存（data URL）
   var AVATAR_SYNC_KEY = "runner-avatar-synced"; // 上次成功同步到云端的头像值（没同步成功就下次补）
   var AVATAR_MAX    = 40960;              // 本机 + D1 上限（与 D1 里 avatar 列的 CHECK 一致，给动图留位）
@@ -687,39 +687,39 @@
       });
   }
 
-  /* ── 访客编号分配 ──
-     扫一遍榜上已有的「访客 N」，取最小的空号（0 起）。
-     结果记在 sessionStorage：同一会话固定一个编号，避免每局都变。
-     查询失败不能让 promise 悬空：编号分配挂了成绩就上传不了（2026-10-06 补 catch），
-     失败时退回缓存的编号或「访客 0」——撞号无害（RLS 只校验格式，同名多行合法）。 */
-  function guestName() {
-    var fallback = "访客 0";
+  /* ── 访客编号（2026-11-29 重做）──
+     老实现只有一个异步接口：扫一遍旧云榜上已有的「访客 N」取最小空号。
+     两个问题：
+       1) 扫雷 / 木鱼 / 棋类榜的 me() 是同步函数，直接把返回的 Promise 丢进
+          GUEST_RE.test() 永远为假 → 昵称为空 → 访客的成绩一条都提交不出去。
+          这就是「排行榜一直没有排名」的根因。
+       2) 旧云 runner_scores 早就空了，「取最小空号」对每个访客都算出 0，
+          就算能提交，所有人也会挤进「访客 0」这一个昵称。
+     改成按本机设备号派生：同一台设备永远同一个编号，跨会话稳定，也不用联网。
+     编号空间 10000，100 台设备撞号概率约 0.5%；真撞了只是两人共用一行，
+     不影响任何人的成绩写入。异步接口保留（跑酷榜在用），内部直接复用同步结果。 */
+  function guestNameSync() {
+    var KEY = "rank-guest-name";
     try {
-      var cached = sessionStorage.getItem("rank-guest-name");
-      if (cached && GUEST_RE.test(cached)) return Promise.resolve(cached);
+      var cached = sessionStorage.getItem(KEY);
+      if (cached && GUEST_RE.test(cached)) return cached;
     } catch (e) {}
-    var d = db();
-    if (!d) return Promise.resolve(fallback);
-    return d.from(TABLE_SCORES)
-      .select("nickname")
-      .like("nickname", "访客 %")
-      .limit(500)
-      .then(function (r) {
-        var used = {};
-        if (r && r.data) {
-          for (var i = 0; i < r.data.length; i++) {
-            var m = GUEST_RE.exec(String(r.data[i].nickname || ""));
-            if (m) used[parseInt(m[1], 10)] = true;
-          }
-        }
-        var n = 0;
-        while (used[n] && n < 1000) n++;
-        var name = "访客 " + (n > 999 ? 999 : n);
-        try { global.sessionStorage.setItem("rank-guest-name", name); } catch (e) {}
-        return name;
-      })
-      .catch(function () { return fallback; });
+    try {
+      var kept = localStorage.getItem(KEY);
+      if (kept && GUEST_RE.test(kept)) {
+        try { sessionStorage.setItem(KEY, kept); } catch (e) {}
+        return kept;
+      }
+    } catch (e) {}
+    var n = 0, dev = deviceId() || "";
+    for (var i = 0; i < dev.length; i++) n = (n * 31 + dev.charCodeAt(i)) % 10000;
+    var name = "访客 " + n;
+    try { sessionStorage.setItem(KEY, name); } catch (e) {}
+    try { localStorage.setItem(KEY, name); } catch (e) {}
+    return name;
   }
+
+  function guestName() { return Promise.resolve(guestNameSync()); }
 
   /* ═══════════ 本地钱包 ⇄ 云存档 合并 ═══════════
      owned 取并集；装备优先保留本地这件（前提是合并后确实拥有）。
@@ -1057,6 +1057,7 @@
       submit: scoreSubmit,
       nameTaken: scoreNameTaken,
       guestName: guestName,
+      guestNameSync: guestNameSync,
       claimGuest: claimGuestScores,
       deviceId: deviceId,
       /* IP 属地：get 读会话缓存（同步）、fetch 联网取一次（测试与手动补取用） */
