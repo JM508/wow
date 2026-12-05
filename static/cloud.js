@@ -98,7 +98,7 @@
 
     /* 网关层会直接把错误体回给我们，形如 { error, error_description }——
        既没有 kind 也没有 code，落到最后只会显示「云服务出错了」，
-       用户点多少次都没用。这类错误必须单独认出来。
+       点多少次都没用。这类错误必须单独认出来。
        最常见的两种：域名没绑定到本应用（403 access_denied）、登录态失效。 */
     var gate = err.error || "";
     var gateDesc = err.error_description || "";
@@ -138,7 +138,7 @@
     if (code === "42P01") return "云端数据表尚未就绪，请稍后再试";
     if (code === "23505") return "已经存在同名记录，换一个昵称试试";
     /* 网关会把 SQLSTATE 前缀成 DATABASE_42501（不是裸 "42501"），此前匹配不上
-       就把英文原文「permission denied for table …」直接甩给用户了（2026-10-06 修）。
+       就把英文原文「permission denied for table …」直接甩到界面上了（2026-10-06 修）。
        这是读权限问题：对访客说「请重新登录」没用（本来就没登录），
        统一给一句可操作的中性提示。 */
     if (/42501$/.test(String(code)) || /permission denied/i.test(String(err.message || ""))) {
@@ -172,7 +172,7 @@
     return a.getSession().then(function (r) {
       if (r && r.error) {
         /* ⚠️ 只有「确定没登录」才能缓存成 null。网络抖动/后端暂时不可用导致的
-           查询失败绝不能缓存成未登录——否则一次抖动就把已登录用户打成
+           查询失败绝不能缓存成未登录——否则一次抖动就把已登录状态打成
            「未登录」，而且本页再也不恢复（成绩上传、云存档全部静默失效）。 */
         var k = (r.error && r.error.kind) || "";
         sessionCache = (k === "unauthenticated") ? null : undefined;
@@ -442,7 +442,7 @@
     } else {
       setNick(row.nickname);
     }
-    /* 只保留最高记录（2026-10-06 用户要求）：先查这个昵称在榜上的最好成绩，
+    /* 只保留最高记录（2026-10-06 起）：先查这个昵称在榜上的最好成绩，
        新分没超过就不写库 —— 榜上与库里都只留每个人的最好一条（扫雷榜同款规则）。 */
     return d.from(TABLE_SCORES).select("score")
       .eq("nickname", row.nickname)
@@ -488,7 +488,7 @@
      幂等：过户后这些行的 device_id 被清空，重复调用不会再命中。
 
      ⚠️ 必须走服务端函数 claim_guest_scores：直接 UPDATE 的旧策略只校验
-     「是访客行」，任何登录用户都能把别人的访客成绩过户走（越权刷榜）。
+     「是访客行」，任何登录账号都能把别人的访客成绩过户走（越权刷榜）。
      函数内以 auth.uid() 为准，并要求设备号与本机一致。 */
   function claimGuestScores(rename) {
     var u = user();
@@ -531,7 +531,7 @@
      存两份：本地一份（runner-avatar，界面立刻画得出来、离线也在），
      云端一份（runner_scores.avatar）。
      为什么是「压缩小图存进成绩表」而不是丢云存储：
-       · 云存储只发短时效签名链接、且只发给登录用户；而排行榜对所有访客开放，读不到；
+       · 云存储只发短时效签名链接、且只发给登录账号；而排行榜对所有访客开放，读不到；
        · runner_scores 的 avatar 列是公开列，见库即见图，未登录访客也能看到别人的脸。
      图片在客户端就已裁成正方形并压缩（约 2~6KB 的 data URL），不会把库撑肥。
      换头像只刷最新一条成绩的脸（set_my_avatar 里 ORDER BY created_at DESC LIMIT 1）：
@@ -569,7 +569,7 @@
       return Promise.resolve({ data: null, error: { kind: "invalid-request", message: "这张图不能当头像（太大或不是图片），换一张试试", status: 0 } });
     }
     /* 动图能存本机、能上 D1 榜，但旧云 runner_scores.avatar 这一列只收 16KB。
-       放不下就跳过这次同步（不是失败）：报了错用户会以为头像没保存成功。 */
+       放不下就跳过这次同步（不是失败）：报了错会以为头像没保存成功。 */
     if (v && v.length > AVATAR_CLOUD_MAX) {
       return Promise.resolve({ data: null, error: null, skipped: true, reason: "cloud_column_too_small" });
     }
@@ -665,7 +665,7 @@
 
   /* ── 重名校验 ──
      排行榜上不允许出现两个同名的人：查「同昵称、但不是本人」的行。
-     访客行（owner_id = anon）与登录用户互相也算重名。 */
+     访客行（owner_id = anon）与登录账号互相也算重名。 */
   function scoreNameTaken(nickname) {
     var d = db();
     if (!d) return Promise.resolve({ data: null, error: envUnavailable() });
@@ -901,7 +901,7 @@
     });
   }
 
-  /* ═══════════ user_settings：设置云端同步（仅登录用户） ═══════════ */
+  /* ═══════════ user_settings：设置云端同步（仅登录账号） ═══════════ */
   function settingsPull() {
     var c = build();
     if (!c) return Promise.resolve({ data: null, error: envUnavailable() });
@@ -1081,7 +1081,7 @@
     games: {
       clearMy: clearMyGameScores
     },
-    /* 设置云同步（仅登录用户；本地读写仍在各页脚本里） */
+    /* 设置云同步（仅登录账号；本地读写仍在各页脚本里） */
     settings: {
       pull: settingsPull,
       push: settingsPush,

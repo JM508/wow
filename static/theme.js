@@ -31,7 +31,7 @@
     else html.dataset.theme = window.matchMedia &&
       window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   } catch (e) {}
-  /* 系统主题变化时实时跟随（无手动选择才跟，避免盖掉用户手选） */
+  /* 系统主题变化时实时跟随（无手动选择才跟，避免盖掉手选） */
   try {
     if (window.matchMedia) {
       var mq = window.matchMedia("(prefers-color-scheme: dark)");

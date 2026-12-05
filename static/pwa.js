@@ -96,7 +96,7 @@
         ev.prompt();
         if (ev.userChoice && ev.userChoice.then) {
           ev.userChoice.then(function (r) {
-            /* 用户选了「安装」就不再打扰；选「取消」按以后再说处理 */
+            /* 选了「安装」就不再打扰；选「取消」按以后再说处理 */
             if (!r || r.outcome !== "accepted") store(false);
           })["catch"](function () {});
         }

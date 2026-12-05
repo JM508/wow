@@ -271,7 +271,7 @@
     if (timerId) { clearInterval(timerId); timerId = null; }
   }
 
-  /* ── 打开个人中心 / 排行榜时停表（2026-10-06 用户要求） ──
+  /* ── 打开个人中心 / 排行榜时停表（2026-10-06 起） ──
      两个遮罩层可能叠着开，按深度计数；关掉最后一个再接着走。 */
   var modalDepth = 0;
   document.addEventListener("panel:open", function () {

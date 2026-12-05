@@ -33,7 +33,7 @@
   if (SCOPE === "runner") return;
   var HAS_SHOP = SCOPE !== "ttt";
 
-  /* 页签顺序（2026-10-06 用户要求）：个人最前，其余游戏一致；
+  /* 页签顺序（2026-10-06 起）：个人最前，其余游戏一致；
      2026-10-21 起第四页签「设置」全游戏一致（井字棋也有设置页签，只是没有皮肤）。 */
   var ME_TABS = HAS_SHOP ? ["me", "ach", "shop", "set"] : ["me", "ach", "set"];
 
@@ -179,7 +179,7 @@
      本地一份（runner-avatar）+ 云端一份（榜单表的 avatar 列，公开列）。
      静态图：canvas 居中裁正方形 → 压到 96×96 webp（不支持退 jpeg），一张 2~6KB。
      动图（GIF / 动画 WebP / APNG）：canvas 重绘只会剩下首帧，所以原样保存。
-       本站没有图片转码服务，尺寸和体积只能让用户先裁好：
+       本站没有图片转码服务，尺寸和体积只能先裁好：
        长边 ≤ 128、data URL ≤ 40KB（与 D1 里 avatar 列的 CHECK 一致）。
        超限时退回首帧静态图并说明原因，不让选图直接失败。
      必须用 FileReader 读 data URL：CSP 是 img-src 'self' data:，blob: 会被拦。 */
@@ -336,7 +336,7 @@
   function logged() { return !!(CLOUD && CLOUD.user && CLOUD.user()); }
 
   /* 会话是异步查的：页面刚开时 user() 恒空，等它回来再重画一次，
-     避免已登录用户看到「未登录」（2026-10-22 修） */
+     避免已登录状态显示成「未登录」（2026-10-22 修） */
   function refreshOnSession(fn) {
     if (CLOUD && CLOUD.session) CLOUD.session().then(function () { fn(); });
   }
@@ -352,7 +352,7 @@
         ? "已登录"
         : "未登录 · 头像只存在本机，成绩以「访客 N」自动上传";
     }
-    /* 改名只对登录用户开放；访客走自动编号 */
+    /* 改名只对登录账号开放；访客走自动编号 */
     if (elNickRow) elNickRow.classList.toggle("hidden", !isLogged);
     if (elNickHint) {
       elNickHint.textContent = isLogged

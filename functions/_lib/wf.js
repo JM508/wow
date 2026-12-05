@@ -169,7 +169,7 @@ async function submit(request, env) {
     inserted = true;
   } else {
     /* 点击数没涨（同一进度重复上报）：只把头像 / 属地刷新一下，
-       用户刚换头像时榜上那张脸要能立刻跟着换。 */
+       刚换头像时榜上那张脸要能立刻跟着换。 */
     const upd = await env.DB.prepare(
       "UPDATE wf_scores SET region = ?2, avatar = ?3, updated_at = ?4" +
       (deviceId ? ", device_id = ?5" : "") +

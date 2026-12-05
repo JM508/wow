@@ -13,7 +13,7 @@
   window.addEventListener('load', function () {
     navigator.serviceWorker.register('/sw.js' + (v ? '?v=' + v : '')).then(function (reg) {
       /* 新 SW 安装完成且页面本来就被旧 SW 接管（controller 存在）→ 说明是升级，
-         提示用户刷新；首次安装（无 controller）不打扰。 */
+         提示刷新；首次安装（无 controller）不打扰。 */
       if (!navigator.serviceWorker.controller) return;
       var notify = function () {
         try { showUpdateBar(); } catch (e) {}
