@@ -1,8 +1,8 @@
 {
-  "versionCode": 8,
-  "versionName": "1.7",
-  "size": 10679313,
-  "sha256": "fefce789429feca00bbc57bcdd9122b4c1aa2429011aa293c9903cfa1f94124a",
+  "versionCode": 9,
+  "versionName": "1.8",
+  "size": 10692965,
+  "sha256": "c187521be1286227a1d9b3b6f6523113e9d3c26d5e572de2ffc0446bcb1f2c01",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "修复状态栏透明；新增保存目录、通知栏增强进度、导出日志；按钮与说明文案调整；计算时屏幕常亮并显示已用/剩余时间"
+  "notes": "应用图标换成桌面版同款；修复状态栏透明与深色误判；启动自动检查更新；新增保存目录、通知栏增强进度、导出日志"
 }
