@@ -1,8 +1,8 @@
 {
-  "versionCode": 13,
-  "versionName": "1.12",
-  "size": 10693657,
-  "sha256": "9c10738eedb24886839d03debf2d0495fe243dc687797ddb761fcc4fb8f541c0",
+  "versionCode": 14,
+  "versionName": "1.13",
+  "size": 10693609,
+  "sha256": "3ed331c0d09e3a67210b1b5b2b710511d0e62e34cfe5d2e21de1cfbeb21e285f",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "开关打开时的小字改为「画质提升时在通知栏显示进度」；确认已是最新版后自动删除下载的安装包"
+  "notes": "使用说明改为如实描述内存行为：算完关掉推理会话，内存留给下一张复用，退出应用才还给系统"
 }
