@@ -1,8 +1,8 @@
 {
-  "versionCode": 14,
-  "versionName": "1.13",
-  "size": 10693609,
-  "sha256": "3ed331c0d09e3a67210b1b5b2b710511d0e62e34cfe5d2e21de1cfbeb21e285f",
+  "versionCode": 15,
+  "versionName": "1.14",
+  "size": 10693921,
+  "sha256": "45ca2464ebf2dc11cf4049e73059f6e8c9ce00696b763241e7028ec245e9a94e",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "使用说明改为如实描述内存行为：算完关掉推理会话，内存留给下一张复用，退出应用才还给系统"
+  "notes": "默认保存到「下载/Wow画质提升」，设置里的保存目录显示的就是文件管理里那一层；自选目录改显示相对位置"
 }
