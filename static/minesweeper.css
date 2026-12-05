@@ -367,7 +367,7 @@
 }
 .ms-rank-row {
   display: grid;
-  grid-template-columns: 30px 1fr auto auto;
+  grid-template-columns: 26px 24px minmax(0, 1fr) auto auto;
   align-items: center;
   gap: 10px;
   padding: 8px 4px;
@@ -375,8 +375,35 @@
   font-size: 14px;
 }
 .ms-rank-row:last-child { border-bottom: none; }
-.ms-rank-no { font-variant-numeric: tabular-nums; color: var(--secondary, #5b6470); text-align: center; }
-.ms-rank-no.is-top { color: #d97706; }
+.ms-rank-no {
+  font-size: 13px;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  color: var(--secondary, #5b6470);
+  text-align: center;
+  white-space: nowrap;
+}
+.ms-rank-no.is-top { color: #d97706; font-weight: 700; }
+/* 头像：固定 24px 圆形。没有这条时 img 按原图尺寸铺开，整行会被撑高、数字被挤走 */
+.ms-rank-ava {
+  display: block;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  object-fit: cover;
+  flex: 0 0 auto;
+  background: rgba(91, 100, 112, 0.14);
+}
+.ms-rank-ava-ph {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  color: #ffffff;
+}
 .ms-rank-name {
   display: flex; align-items: center; gap: 6px;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
@@ -389,8 +416,8 @@
   background: rgba(91, 100, 112, 0.14);
   border-radius: 999px;
 }
-.ms-rank-sec { font-weight: 700; font-variant-numeric: tabular-nums; }
-.ms-rank-day { font-size: 12px; color: var(--secondary, #5b6470); }
+.ms-rank-sec { font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ms-rank-day { font-size: 12px; color: var(--secondary, #5b6470); white-space: nowrap; }
 .ms-rank-empty { padding: 14px 4px; color: var(--secondary, #5b6470); }
 .ms-rank-mine { display: flex; gap: 10px; align-items: baseline; margin-top: 8px; font-size: 13px; }
 .ms-rank-mine-t b { font-variant-numeric: tabular-nums; }
@@ -399,7 +426,7 @@
 
 @media (max-width: 520px) {
   .ms-rank-box { padding: 14px 12px; max-height: 90vh; }
-  .ms-rank-row { grid-template-columns: 26px 1fr auto; font-size: 13px; }
+  .ms-rank-row { grid-template-columns: 22px 24px minmax(0, 1fr) auto; gap: 8px; font-size: 13px; }
   .ms-rank-day { display: none; }
   #ms-rank-open { margin-left: 0; }
 }
@@ -420,6 +447,7 @@
   border-radius: 10px;
   overflow: hidden;
 }
-.grank-near-list .ms-rank-row { padding: 7px 10px; font-size: 13px; }
+.grank-near-list .ms-rank-row { grid-template-columns: 22px 20px minmax(0, 1fr) auto; padding: 7px 10px; font-size: 13px; }
+.grank-near-list .ms-rank-ava { width: 20px; height: 20px; font-size: 10px; }
 .grank-near-list .ms-rank-row.is-me { background: rgba(59, 130, 246, 0.10); }
 .grank-near-list .ms-rank-row.is-me .ms-rank-name { font-weight: 700; }

@@ -1,8 +1,8 @@
 {
-  "versionCode": 7,
-  "versionName": "1.6",
-  "size": 10669189,
-  "sha256": "bc65a435c13ef69ce6d3db92e460207bd9f4c3553d9a174acfb932a0adc65f86",
+  "versionCode": 8,
+  "versionName": "1.7",
+  "size": 10679313,
+  "sha256": "fefce789429feca00bbc57bcdd9122b4c1aa2429011aa293c9903cfa1f94124a",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "修复「跟随系统」误判为深色；打开应用自动检查更新，可稍后安装；说明移到设置里"
+  "notes": "修复状态栏透明；新增保存目录、通知栏增强进度、导出日志；按钮与说明文案调整；计算时屏幕常亮并显示已用/剩余时间"
 }
