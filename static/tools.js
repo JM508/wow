@@ -72,7 +72,11 @@
     upModel: "",
     outUrl: "",
     inW: 0,
-    inH: 0
+    inH: 0,
+    lastMs: 0,         // 最近一次真实耗时（毫秒），导出日志里带上
+    lastTiles: 0,
+    lastSize: "",
+    lastModel: ""
   };
 
   function say(text) { if (statusEl) statusEl.textContent = text; }
@@ -85,6 +89,35 @@
     if (!progWrap) return;
     progWrap.hidden = !show;
     if (show && bar) bar.style.width = Math.max(0, Math.min(100, pct)) + "%";
+  }
+  /* 计算期间别让屏幕熄灭：一旦熄屏，系统会把后台的页面冻住，
+     进度条就像卡死一样，实测同一个模型能多等好几倍时间。 */
+  function busy(on) {
+    if (window.WowNative && typeof window.WowNative.setBusy === "function") {
+      try { window.WowNative.setBusy(!!on); } catch (e) {}
+    }
+  }
+  function stopTimer() {
+    if (state.timer) { clearInterval(state.timer); state.timer = 0; }
+    state.progress = 0;
+  }
+  /* 离开页面时把计时器和常亮一起收掉，免得后台还挂着 */
+  window.addEventListener("pagehide", function () { stopTimer(); busy(false); });
+
+  /* 通知栏进度（安卓版，设置里可关）：节流到最多 1 秒一次，
+     百分比为 -1 时表示「收掉通知」。没有原生接口的环境直接忽略。 */
+  var lastNotify = 0;
+  function notify(pct) {
+    if (window.WowNative && typeof window.WowNative.notifyProgress === "function") {
+      var t = Date.now();
+      if (pct >= 0 && pct < 100 && t - lastNotify < 1000) return;
+      lastNotify = t;
+      try { window.WowNative.notifyProgress(pct, "画质提升"); } catch (e) {}
+      return;
+    }
+    if (window.__wowNotify && typeof window.__wowNotify === "function") {
+      try { window.__wowNotify(pct); } catch (e) {}
+    }
   }
   function humanSize(bytes) {
     if (bytes >= 1048576) return (Math.round(bytes / 104857.6) / 10) + " MB";
@@ -221,7 +254,7 @@
     }
     state.model = pickModel();
     if (state.bitmap && !state.busy) {
-      say("已选好，点「开始增强」即可" + estimateText(state.model, state.inW, state.inH));
+      say("已选好，点「开始提升画质」即可" + estimateText(state.model, state.inW, state.inH));
       /* 换了模型就顺手预取对应的运行环境与模型文件 */
       warmModel(state.model);
     }
@@ -255,6 +288,27 @@
     });
   }
 
+  /* ── 线程数 ───────────────────────────────────────────
+     2026-12-05 实测过 ORT 的 wasm 多线程：它要 SharedArrayBuffer，得先让页面
+     跨域隔离（COOP + COEP）；隔离一开，线程 worker 的脚本加载被浏览器按
+     ·ERR_BLOCKED_BY_RESPONSE· 拦掉，推理直接卡死（单线程反而正常）。
+     也试过 workerCount=2 并行分块：1024px 只从 97.7s 变到 95.2s，等于没提速，
+     所以这里老实保持单线程，把提速寄托在「别让系统把计算冻住」上。 */
+  var WORKERS = 1;
+
+  /* 供设置页「导出日志」读取最近一次的真实耗时 */
+  window.__wowPerf = function () {
+    return JSON.stringify({
+      crossOriginIsolated: !!window.crossOriginIsolated,
+      threads: WORKERS,
+      cores: (navigator.hardwareConcurrency || 0) | 0,
+      model: state.lastModel || state.upModel || "",
+      lastMs: state.lastMs || 0,
+      lastTiles: state.lastTiles || 0,
+      lastSize: state.lastSize || ""
+    });
+  };
+
   /* ── 实例（一次一个，模型变了就重建）────────────────── */
   function getUpscaler(model) {
     if (state.upscaler && state.upModel === model) return Promise.resolve(state.upscaler);
@@ -266,8 +320,8 @@
       state.upscaler = new Upscaler({
         base: BASE,
         model: model,
-        workerCount: 1,     // 单 worker
-        numThreads: 1,      // 单线程（多线程要 COOP/COEP，本站没开）
+        workerCount: WORKERS,
+        numThreads: WORKERS,
         forceUpscale: true
       });
       state.upModel = model;
@@ -305,11 +359,11 @@
       state.inH = bmp.height;
       showPreview(file);
       /* 选好图就开始后台下运行环境与模型：用户读说明、调模型的时间里下完，
-         点「开始增强」时就不用再干等十几 MB。失败无妨，run() 里还会再要一次。 */
+         点「开始提升画质」时就不用再干等十几 MB。失败无妨，run() 里还会再要一次。 */
       warmModel(pickModel());
       if (fileInfo) fileInfo.textContent = bmp.width + " × " + bmp.height + " · " + humanSize(file.size);
       if (runBtn) runBtn.disabled = false;
-      say("已选好，点「开始增强」即可" + estimateText(pickModel(), bmp.width, bmp.height));
+      say("已选好，点「开始提升画质」即可" + estimateText(pickModel(), bmp.width, bmp.height));
     }).catch(function () {
       say("这张图读不出来，换一张试试");
     });
@@ -393,20 +447,47 @@
       })
       .then(function (up) {
         tStart = Date.now();
+        notify(0);
+        busy(true);
+        var timer = setInterval(function () {
+          if (!tStart) return;
+          var spent = Math.round((Date.now() - tStart) / 1000);
+          var p = state.progress || 0;
+          var left = p > 3 ? Math.round(spent * (100 - p) / p) : 0;
+          say("正在计算… " + p + "% · 已用 " + spent + " 秒"
+            + (left > 0 ? " · 预计还剩 " + left + " 秒" : ""));
+        }, 1000);
+        state.timer = timer;
         return up.upscale(capped, {
           onProgress: function (pct) {
             var p = Math.max(0, Math.min(100, Math.round(pct || 0)));
+            state.progress = p;
             progress(PRE_PCT + p * (100 - PRE_PCT) / 100, true);
             say("正在计算… " + p + "%");
+            notify(p);
           }
         });
       })
       .then(function (result) {
         out = result;
+        stopTimer();
+        busy(false);
         var f = FACTOR[model];
         var cw = Math.max(1, Math.round(visW * f));
         var ch = Math.max(1, Math.round(visH * f));
-        if (tStart) saveSpeed(model, Date.now() - tStart, tilesFor(model, capped.width, capped.height));
+        if (tStart) {
+          var spent = Date.now() - tStart;
+          var tiles = tilesFor(model, capped.width, capped.height);
+          saveSpeed(model, spent, tiles);
+          state.lastMs = spent;
+          state.lastTiles = tiles;
+          state.lastModel = model;
+          state.lastSize = capped.width + "x" + capped.height;
+          /* 安卓版可以在通知栏挂进度，算完把通知收掉 */
+          if (window.WowNative && typeof window.WowNative.notifyProgress === "function") {
+            try { window.WowNative.notifyProgress(-1, ""); } catch (e) {}
+          }
+        }
         draw(result, cw, ch);
         var from = visW + " × " + visH;
         if (dimsEl) {
@@ -425,6 +506,9 @@
         return destroyUpscaler();     // 算完就销毁，别让 wasm 堆常驻
       })
       .catch(function (err) {
+        stopTimer();
+        busy(false);
+        notify(-1);
         say("失败了：" + ((err && err.message) || String(err)));
         progress(0, false);
         state.busy = false;
