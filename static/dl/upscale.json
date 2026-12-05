@@ -1,8 +1,8 @@
 {
-  "versionCode": 6,
-  "versionName": "1.5",
-  "size": 10667597,
-  "sha256": "6212e914500aca6247de65b4853fe3dcfe4aa6f12eb8d79a22b8cc5834ab61e7",
+  "versionCode": 7,
+  "versionName": "1.6",
+  "size": 10669189,
+  "sha256": "bc65a435c13ef69ce6d3db92e460207bd9f4c3553d9a174acfb932a0adc65f86",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置页新增「检查更新」（走国内镜像节点，秒级下载）；深色模式可手动切换或跟随系统"
+  "notes": "修复「跟随系统」误判为深色；打开应用自动检查更新，可稍后安装；说明移到设置里"
 }
