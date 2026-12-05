@@ -68,7 +68,7 @@
     <ul class="tool-list">
       <li data-i18n="tools.about1">全部在浏览器里跑（WASM 单线程），图片不会上传到任何服务器，断网也能用。</li>
       <li data-i18n="tools.about2">首次使用要下载运行环境与模型（约 18 MB），之后走浏览器缓存；下载期间进度可能停住几秒，属正常。</li>
-      <li data-i18n="tools.about3">为防内存溢出，长边超过上限的图会先缩小：Real-CUGAN 2 倍上限 384px，Real-ESRGAN 4 倍上限 512px。</li>
+      <li data-i18n="tools.about3">输入不缩放，原图多大就按多大算；长边很大的图会明显更慢，超出设备内存时可能失败。</li>
       <li data-i18n="tools.about4">一次只算一张；算完立即释放显存与内存，不会越用越卡。单线程跑，一张图通常十几秒到一分钟，图越大越久。</li>
       <li data-i18n="tools.about5">Real-CUGAN 对线稿、插画、二次元立绘效果最好；实拍人像与风景用 Real-ESRGAN 更稳。</li>
     </ul>

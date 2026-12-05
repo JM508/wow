@@ -29,10 +29,10 @@
      库在 Blob worker 里用 import() 加载 ort-wasm-simd-threaded.mjs，
      blob: 上下文里解析不了以 / 开头的模块说明符。 */
   var BASE = new URL("/tools/upscale/", window.location.href).href;
-  var MAX_IN = { RealESRGAN: 512, RealCUGAN: 384 };   // 入口长边上限（按实测耗时定的，别随手放大）
+  /* 入口不设长边上限：模型是分块推理的，峰值内存只跟单块尺寸有关，跟整图多大无关，
+     所以原图多大就按多大算。代价是块数变多、耗时线性上涨，故只按块数如实报耗时。 */
   var FACTOR = { RealESRGAN: 4, RealCUGAN: 2 };       // animevideov3 这个 ONNX 是 x4（256→1024），CUGAN 是 up2x
   var TILE = { RealESRGAN: 256, RealCUGAN: 384 };     // 模型分块边长，用于估时（CUGAN 整图一块，避免接缝）
-  var MAX_DECODE = 6000;                       // 超过就不解，直接提示先缩小
   var MAX_FILE_MB = 20;
   var SPEED_KEY = "wow-tool-speed-v1";         // { "6B": 每块毫秒, "RealCUGAN": 每块毫秒 }
   var PRE_PCT = 22;                            // 进度条前 22% 给「下载运行环境与模型」，剩下给计算
@@ -199,18 +199,10 @@
     var t = TILE[model] || 256;
     return Math.ceil(w / t) * Math.ceil(h / t);
   }
-  function cappedSize(model, w, h) {
-    var max = MAX_IN[model] || 512;
-    var long = Math.max(w, h);
-    if (long <= max) return { w: w, h: h };
-    var k = max / long;
-    return { w: Math.max(1, Math.round(w * k)), h: Math.max(1, Math.round(h * k)) };
-  }
   function estimateText(model, w, h) {
     var per = loadSpeed()[model];
-    if (!per) return "";
-    var c = cappedSize(model, w, h);
-    var s = Math.round(tilesFor(model, c.w, c.h) * per / 1000);
+    if (!per) return w * h > 4000000 ? "，这张图很大，可能要几分钟" : "";
+    var s = Math.round(tilesFor(model, w, h) * per / 1000);
     if (s < 4) return "，按上次速度几秒就好";
     if (s >= 60) return "，按上次速度大约 " + (Math.round(s / 6) / 10) + " 分钟";
     return "，按上次速度大约 " + s + " 秒";
@@ -305,14 +297,9 @@
     freeBitmap();
     state.name = (file.name || "image").replace(/\.[^.]+$/, "");
 
-    /* 先按原始尺寸解码一次，只为拿到宽高；真正计算时会再按上限缩放 */
+    /* 不再按尺寸拒绝：原图多大就按多大算。超大图会在解码或计算阶段失败，
+       失败信息照常显示在状态行，不会静默卡住。 */
     createImageBitmap(file).then(function (bmp) {
-      if (bmp.width > MAX_DECODE || bmp.height > MAX_DECODE) {
-        var w = bmp.width, h = bmp.height;
-        bmp.close();
-        say("图片尺寸 " + w + "×" + h + " 太大，请先缩到长边 " + MAX_DECODE + "px 以内");
-        return;
-      }
       state.bitmap = bmp;
       state.inW = bmp.width;
       state.inH = bmp.height;
@@ -325,21 +312,6 @@
       say("已选好，点「开始增强」即可" + estimateText(pickModel(), bmp.width, bmp.height));
     }).catch(function () {
       say("这张图读不出来，换一张试试");
-    });
-  }
-
-  /* 长边超上限就先缩，避免 4 倍后画布太大把内存撑爆 */
-  function capInput(bmp, maxEdge) {
-    var longEdge = Math.max(bmp.width, bmp.height);
-    if (longEdge <= maxEdge) return Promise.resolve(bmp);
-    var k = maxEdge / longEdge;
-    var w = Math.max(1, Math.round(bmp.width * k));
-    var h = Math.max(1, Math.round(bmp.height * k));
-    return createImageBitmap(bmp, {
-      resizeWidth: w, resizeHeight: h, resizeQuality: "high"
-    }).then(function (small) {
-      tip("为防内存溢出，输入已从 " + bmp.width + "×" + bmp.height + " 缩到 " + w + "×" + h);
-      return small;
     });
   }
 
@@ -397,17 +369,12 @@
     var out = null;
     var tStart = 0;
     var visW = 0, visH = 0;      // 去掉补边后真正对外的尺寸（capped 坐标系）
-    var shrunk = false;          // 入口是否被缩过
 
-    Promise.resolve()
-      .then(function () {
-        return capInput(state.bitmap, MAX_IN[model]);
-      })
+    Promise.resolve(state.bitmap)
       .then(function (input) {
         capped = input;
-        shrunk = (input !== state.bitmap);
         return padForModel(model, input).then(function (p) {
-          /* 补边会产生新位图；capInput 缩出来的那张中间图也要还回去 */
+          /* 补边会产生新位图，中间那张要还回去 */
           if (p.bmp !== input && input !== state.bitmap) { try { input.close(); } catch (e) {} }
           capped = p.bmp;
           visW = p.w;
@@ -441,7 +408,7 @@
         var ch = Math.max(1, Math.round(visH * f));
         if (tStart) saveSpeed(model, Date.now() - tStart, tilesFor(model, capped.width, capped.height));
         draw(result, cw, ch);
-        var from = (visW + " × " + visH) + (shrunk ? "（原图已先缩）" : "");
+        var from = visW + " × " + visH;
         if (dimsEl) {
           dimsEl.textContent = from + " → " + cw + " × " + ch + "（" + f + " 倍）";
         }
