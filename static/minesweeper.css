@@ -226,7 +226,7 @@
   font-size: 13.5px;
   color: var(--secondary, #888888);
 }
-/* 再来一局按钮：用户要求灰色改黑（2026-10-06） */
+/* 再来一局按钮：灰色改黑（2026-10-06） */
 .ms-over-btn {
   min-width: 132px;
   padding: 10px 22px;

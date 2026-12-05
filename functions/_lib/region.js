@@ -123,7 +123,7 @@ function cnRegionName(cf) {
 }
 
 /* 只保留省/地区名：历史数据里有「广东 深圳」这种带城市的写法，
-   显示与写库都统一取第一段（2026-11-15 用户要求「只显示哪个省」）。 */
+   显示与写库都统一取第一段（2026-11-15 起「只显示哪个省」）。 */
 export function provinceOnly(value) {
   const s = String(value == null ? "" : value).trim();
   if (!s) return null;

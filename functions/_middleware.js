@@ -139,7 +139,7 @@ export async function onRequest(context) {
 
   /* 两个头都没有 = 不是浏览器发的（或浏览器过旧）：同样不放行，
      否则本站会变成任何人绕过 Origin 校验的跳板。
-     现代浏览器的同源请求至少会带 Sec-Fetch-Site，正常用户不受影响。 */
+     现代浏览器的同源请求至少会带 Sec-Fetch-Site，正常访问不受影响。 */
   if (!site && !origin) return deny("missing fetch metadata");
 
   /* 转发头：Origin 换成白名单里的发布域，这是整个代理的关键一步 */

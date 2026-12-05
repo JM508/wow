@@ -609,7 +609,7 @@
     var d = KEYMAP[e.code];
     if (d) {
       e.preventDefault();
-      /* 结束弹窗开着时不认方向键：要么点「再来一局」，要么先关掉弹窗（2026-10-06 用户要求） */
+      /* 结束弹窗开着时不认方向键：要么点「再来一局」，要么先关掉弹窗（2026-10-06 起） */
       if (state === "over") return;
       if (state === "ready") start();
       setDir(d);
@@ -619,7 +619,7 @@
     if (e.code === "Space") { e.preventDefault(); if (state !== "over") pause(); }
   });
 
-  /* ── 触屏 / 鼠标：点画布 → 朝点击的方向转弯（2026-10-17 用户要求「点击就可以移动，不要滑动」） ──
+  /* ── 触屏 / 鼠标：点画布 → 朝点击的方向转弯（2026-10-17 起「点击就可以移动，不要滑动」） ──
      点按位置相对蛇头在哪个方向，蛇就往哪个方向拐；横向差大就走左右、纵向差大就走上下。
      不需要拖动、不需要抬手确认，也不会因为手指抖一下误判成反向。 */
   function tapAt(clientX, clientY) {
@@ -669,7 +669,7 @@
   if (btnStart) btnStart.addEventListener("click", start);
   if (btnPause) btnPause.addEventListener("click", pause);
   if (elOverBtn) elOverBtn.addEventListener("click", start);
-  /* 结束弹窗只认「再来一局」按钮：点弹窗空白处不再顺手开局（2026-10-06 用户要求） */
+  /* 结束弹窗只认「再来一局」按钮：点弹窗空白处不再顺手开局（2026-10-06 起） */
   if (elLevel) {
     elLevel.addEventListener("change", function () {
       mode = elLevel.value;

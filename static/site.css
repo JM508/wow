@@ -1,10 +1,10 @@
 /* ══ 站点自定义样式 ══
    注：导航栏（.header-nav）保持主题默认布局——无菜单项时 logo/主题按钮靠左；
-   右上角的设置齿轮（.header-actions）例外，它靠右（2026-11-15 用户要求）。
+   右上角的设置齿轮（.header-actions）例外，它靠右（2026-11-15 起）。
    游戏入口：首页一个大按钮 → /games/ 游戏合集页（卡片式两个游戏入口）。 */
 
 /* ══ 头部右上角「设置」入口（齿轮） ══
-   2026-11-15：用户要求首页右上角放一个齿轮形状的设置按钮，指向 /settings/。
+   2026-11-15：首页右上角放一个齿轮形状的设置按钮，指向 /settings/。
    位置靠 .header-nav 的 space-between 落到最右，不依赖菜单项是否存在。
    主题的 .header-nav a { display: block } 特异性 (0,1,1) 会压过单类选择器，
    这里用 .header-nav a.header-gear (0,2,1) 抢回来。 */
@@ -45,10 +45,10 @@
 
 /* ══ 首页正文区的「小游戏 / 壁纸」入口按钮 ══
    入口来自 hugo.toml 的 homeInfoParams.Content 里的原生 HTML（unsafe=true）。
-   竖排：主按钮「小游戏」在上，「壁纸」次级按钮在下（用户 2026-10-17 要求）。
+   竖排：主按钮「小游戏」在上，「壁纸」次级按钮在下（2026-10-17 起）。
    ⚠️ 主题 .md-content a:not(.anchor) 会给正文链接加下划线，特异性 (0,2,1)
    正好压过下面的单类选择器 —— 必须用同样特异性把下划线收回来，
-   否则按钮与合集页游戏名/更新时间都会带一条线（用户 2026-10-06 报的横线）。 */
+   否则按钮与合集页游戏名/更新时间都会带一条线（2026-10-06 修掉的那条横线）。 */
 .md-content a.games-entry-btn,
 .md-content a.games-row,
 .md-content .games-row a,
@@ -92,7 +92,7 @@
   .games-entry-btn { min-width: 196px; padding: 12px 38px; font-size: 16px; }
 }
 
-/* 首页三个入口（游戏 / 壁纸 / 工具）：2026-11-21 用户要求统一颜色，
+/* 首页三个入口（游戏 / 壁纸 / 工具）：2026-11-21 起统一颜色，
    ghost 不再降透明度、不再换边框色，肉眼看上去与主按钮完全一致。
    保留这个类名是因为无障碍高对比与背景图模式（data-ag-bg）还有针对它的
    配色规则，直接删类会让那两种模式下少一层兜底。 */
@@ -303,7 +303,7 @@ html.has-net-status .header { top: 34px; }   /* 别盖住站点头部（吸顶�
 
 /* ══ 背景图模式下的文字可读性 ══
    html[data-ag-bg] 时页面底色透明，标题与页脚直接压在背景图上。
-   2026-10-22 用户要求：黑暗模式里面的字也变成黑色 —— 壁纸是亮色的，白字压亮图反而发虚。
+   2026-10-22 起：黑暗模式里面的字也变成黑色 —— 壁纸是亮色的，白字压亮图反而发虚。
    两个主题统一深色文字；文字底下的可读性交给 age-gate.css 的分段渐变蒙版，
    不再用白色发光（发光会让黑字看起来发白、白天模式尤其明显）。 */
 html[data-ag-bg] .first-entry h1,
@@ -359,7 +359,7 @@ html[data-theme="dark"][data-ag-bg] .games-entry-btn.games-entry-ghost {
 }
 
 /* ══ 跑酷页底部「键盘 / 手机」按键提示（.run-foot）══
-   2026-10-22 用户要求：① 文字改黑色 ② 去掉提示外面那个底色框。
+   2026-10-22 起：① 文字改黑色 ② 去掉提示外面那个底色框。
    做法：底色一律透明（不再用 runner.css 的浅色芯片）、文字默认为黑；只有
    「暗色主题 + 没开背景图」时页面本身是深色，才回退成浅色字，避免黑字压黑底看不清。
    注意 extend_head 里 site.css 先于 runner.css 加载，必须用带 html 前缀的
@@ -372,7 +372,7 @@ html[data-theme="dark"]:not([data-ag-bg]) .run-foot b {
 }
 
 /* 「最近在玩」标记：lastplay.js 在 /games/ 对应游戏名后面插入的纯文字（2026-10-22）。
-   用户要求只显示文字、不要底框；用品牌青色做区分，hover 时随行变白。 */
+   只显示文字、不要底框；用品牌青色做区分，hover 时随行变白。 */
 .games-recent {
   display: inline-block;
   margin-left: 6px;
@@ -598,7 +598,7 @@ html.a11y-mono .set-seg-btn.is-on { border-color: var(--primary, #1f1f1f); borde
   cursor: pointer;
   text-decoration: none;
   color: inherit;
-  /* 2026-11-01 用户要求：外壳底色完全透明，不要灰/黑框。
+  /* 2026-11-01 起：外壳底色完全透明，不要灰/黑框。
      边框也一并去掉，只留图片本身 + 圆角。 */
   background: transparent;
   border: 0;
@@ -625,7 +625,7 @@ html.a11y-mono .set-seg-btn.is-on { border-color: var(--primary, #1f1f1f); borde
 
 /* 收藏星标（2026-10-23）：悬浮在图片右上角。放在 .wp-item 外面（按钮不套按钮），
    心形用内联 SVG（CSP 不受限），收藏后填充品牌粉。
-   2026-10-25 用户反馈图上的黑色圆底突兀：默认整体隐藏，悬停卡片 / 已收藏 / 键盘聚焦时才出现；
+   2026-10-25：图上的黑色圆底突兀：默认整体隐藏，悬停卡片 / 已收藏 / 键盘聚焦时才出现；
    触屏没有悬停态，收藏走灯箱里的收藏按钮。 */
 .wp-fav {
   position: absolute;
@@ -669,7 +669,7 @@ html.a11y-mono .set-seg-btn.is-on { border-color: var(--primary, #1f1f1f); borde
 .wp-fav.is-fav svg { fill: #ff5d7e; stroke: #ff5d7e; }
 .wp-fav:focus-visible { outline: 2px solid #4f8cff; outline-offset: 2px; }
 
-/* 图片完整显示，绝不裁剪（2026-11-01 用户要求）：
+/* 图片完整显示，绝不裁剪（2026-11-01 起）：
    宽 100% + 高 auto 按原始比例缩放，object-fit: contain 兜底；
    圆角由图片自身 border-radius 提供，父级不再 overflow: hidden（裁切会切掉边角）。
    去掉原来的 scale 放大过渡：89 张卡各建合成层是长列表卡顿的来源之一。 */
@@ -1151,7 +1151,7 @@ footer.footer { color: var(--primary, #1f1f1f); }
 #snake-canvas, #ms-board, .ttt-board { touch-action: manipulation; }
 
 /* ══ 壁纸详情页（/wallpapers/<slug>/）══
-   2026-11-01 用户要求：去掉返回链接下方的标题、上一张/下一张、底部版权说明句，
+   2026-11-01 起：去掉返回链接下方的标题、上一张/下一张、底部版权说明句，
    返回文案改为「返回」；下载按钮移到图片正下方居中；
    并仿图库站补全元信息区（分类 / 分辨率 / 大小 / 发布时间 / 下载量 / 收藏量 / 色系）。 */
 .wp-detail { max-width: 980px; margin: 0 auto; padding: 0 14px 32px; }
@@ -1313,7 +1313,7 @@ footer.footer { color: var(--primary, #1f1f1f); }
   transition: border-color 0.15s ease;
 }
 .tool-drop:hover .tool-pick { border-color: #4f8cff; }
-/* 选好图之后：占位文案收起，换成缩略图（2026-11-21 用户要求） */
+/* 选好图之后：占位文案收起，换成缩略图（2026-11-21 起） */
 .tool-drop-img {
   display: block;
   max-width: 100%;
@@ -1375,7 +1375,7 @@ footer.footer { color: var(--primary, #1f1f1f); }
   height: 100%;
   background: #4f8cff;
   border-radius: 999px;
-  /* 0.45s 让计算阶段的分块进度看起来是连续走的（用户反馈 25% 一跳） */
+  /* 0.45s 让计算阶段的分块进度看起来是连续走的（原先 25% 一跳） */
   transition: width 0.45s ease;
 }
 .tool-status { margin: 10px 0 0; min-height: 18px; font-size: 13px; text-align: center; color: var(--secondary, #777); }

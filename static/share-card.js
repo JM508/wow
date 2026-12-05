@@ -181,7 +181,7 @@
           title: String(p.t || SITE),
           text: (p.lines || []).join(" ")
         }).then(function () { return "shared"; }).catch(function (err) {
-          if (err && err.name === "AbortError") return "cancelled";  // 用户关掉了分享面板
+          if (err && err.name === "AbortError") return "cancelled";  // 关掉了分享面板
           return saveBlob(blob, "wow-score.png");
         });
       }

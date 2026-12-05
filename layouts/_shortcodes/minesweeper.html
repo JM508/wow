@@ -21,7 +21,7 @@
   <p id="ms-msg" class="ms-msg"></p>
 </div>
 
-<!-- ═══ 失败弹窗：踩雷时自动弹出（用户 2026-10-05 要求；2026-10-06 去掉表情图标） ═══ -->
+<!-- ═══ 失败弹窗：踩雷时自动弹出（2026-10-05 起；2026-10-06 去掉表情图标） ═══ -->
 <div id="ms-over" class="ms-over hidden" role="alertdialog" aria-modal="true" aria-labelledby="ms-over-t" aria-describedby="ms-over-s">
   <div class="ms-over-box">
     <p class="ms-over-t" id="ms-over-t">你碰到炸弹了</p>
@@ -60,7 +60,7 @@
 
 <script src="/minesweeper.js{{ with partialCached "assetVer.html" . "v" }}?v={{ . }}{{ end }}" defer></script>
 {{/* 云 SDK 必须在 cloud.js 之前：cloud.js 的 build() 依赖 window.WorkBuddyCloud，
-     缺了它 msrank.js 会判定「云服务不可用」而拒绝加载榜单（2026-10-05 用户报障） */}}
+     缺了它 msrank.js 会判定「云服务不可用」而拒绝加载榜单（2026-10-05） */}}
 <script src="/vendor/workbuddy-cloud-sdk.global.js{{ with partialCached "assetVer.html" . "v" }}?v={{ . }}{{ end }}" defer></script>
 <script src="/cloud.js{{ with partialCached "assetVer.html" . "v" }}?v={{ . }}{{ end }}" defer></script>
 <script src="/skins.js{{ with partialCached "assetVer.html" . "v" }}?v={{ . }}{{ end }}" defer></script>

@@ -39,7 +39,7 @@
   /* ═══════════ 数据面：D1 API 优先，失败回退旧云 ═══════════
      2026-11-07 起扫雷榜是第一条迁到 Cloudflare D1 的链路（/api/scores/ms）。
      迁移是渐进的：D1 那边没绑好、没建表、或者 Functions 没开，
-     这里必须无声无息地退回原来那条云服务链路，用户不该看到任何异常。
+     这里必须无声无息地退回原来那条云服务链路，界面上不该出现任何异常。
 
      三态设计：apiState 一旦判定这条链路不可用就记 down，本次会话不再尝试，
      避免每次翻榜都白等一次 503。
@@ -113,7 +113,7 @@
       .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
       .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
-  /* 属地只显示省级（2026-11-15 用户要求）：老行里存的是「广东 深圳」两段，
+  /* 属地只显示省级（2026-11-15 起）：老行里存的是「广东 深圳」两段，
      取第一段；服务端新写入的本来就是省名，取到的是同一个值。 */
   function provOf(v) {
     var s = String(v == null ? "" : v).trim();
@@ -210,7 +210,7 @@
     if (!ready()) {
       cur.err = "unavailable";
       /* 两种「不可用」要分开说：真断网 vs 云 SDK 没就绪（引入漏了 / 加载失败）。
-         都报「离线」会把用户支去查网络 —— 2026-10-05 扫雷页漏引 SDK 就是这么被误报的。 */
+         都报「离线」会把注意力引到网络问题上 —— 2026-10-05 扫雷页漏引 SDK 就是这么被误报的。 */
       var ie = null;
       try { ie = (cloud() && cloud().initError) ? cloud().initError() : null; } catch (e) { ie = null; }
       cur.errMsg = ie
@@ -498,7 +498,7 @@
     notify(false);
   }
 
-  /* 个人中心里改完昵称或头像，已经开着的榜单要立刻换成新资料（2026-11-21 用户要求）。
+  /* 个人中心里改完昵称或头像，已经开着的榜单要立刻换成新资料（2026-11-21 起）。
      只重取不清空：失败时保留旧的一屏，不至于白屏。 */
   ["rank:nick-changed", "rank:avatar-changed"].forEach(function (ev) {
     document.addEventListener(ev, function () { if (isOpen()) load(cur.mode); });

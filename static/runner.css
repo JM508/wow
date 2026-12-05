@@ -185,7 +185,7 @@
   appearance: none;
 }
 .run-shop-link:hover { filter: brightness(1.15); }
-/* 结算卡片上的「上传成绩到排行榜」按钮（2026-10-06：成绩改为用户确认后才上传） */
+/* 结算卡片上的「上传成绩到排行榜」按钮（2026-10-06：成绩改为确认后才上传） */
 .run-upload-btn {
   display: inline-block;
   margin: 2px 10px 6px 0;
@@ -334,7 +334,7 @@
   .run-foot kbd { display: none; }
 }
 
-/* ── 底部说明（2026-10-06：用户反馈看不清 —— 加深文字色、放大字号、按键名加粗高亮） ── */
+/* ── 底部说明（2026-10-06：原来看不清 —— 加深文字色、放大字号、按键名加粗高亮） ── */
 .run-foot {
   margin: 12px 0 0;
   padding: 10px 12px;
@@ -778,7 +778,7 @@ html.run-bigtext .me-tabs .me-tab { font-size: 15px; padding: 7px 16px; }
   color: var(--primary, #1f1f1f);
   background: var(--theme, #ffffff);
   border: 1px solid var(--border, #e0e0e0);
-  /* 2026-10-06 用户报障「扫雷里的个人中心没有框框」：本站暗色主题下
+  /* 2026-10-06：扫雷里的个人中心看不到边框 —— 本站暗色主题下
      --theme(29,30,32) 与遮罩后的暗背景几乎同色，--border(51,51,51) 又比面板底还暗，
      于是整个弹层糊在背景里「看不出是个框」。改成中性半透明描边 + 更实的投影，
      两套主题下框都在。 */

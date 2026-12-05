@@ -842,7 +842,7 @@
   }
   /* 跨障一道弧：从障碍波前方升到波顶再落下，跟着金币跳 = 走正常的路。
      峰顶 = 障碍高 + 34（封顶 90），币心最高 ≤146，在可达范围（≤148）内。
-     用户 2026-10-17 要求：引导金币固定 3 个（原来按跨度算 5 个左右），
+     2026-10-17 起：引导金币固定 3 个（原来按跨度算 5 个左右），
      起跳点 / 顶点 / 落地点各一颗，路线照样看得懂但不显得铺满。 */
   function addGuideArc(x0, x1, maxH) {
     var span = Math.max(42, x1 - x0);
@@ -980,7 +980,7 @@
     puff(CFG.PX, P.y - 20, 18, "#8d98a6", 1.4);
     sparkle(CFG.PX, P.y - 34, 12, dangerColor());
     Sfx.crash();
-    /* 触感：撞死时短震一下（haptics.js 会自己看「减少动效」和用户开关） */
+    /* 触感：撞死时短震一下（haptics.js 会自己看「减少动效」和系统开关） */
     if (window.WowHaptics) window.WowHaptics.play("hit");
 
     var score = Math.floor(S.score);
@@ -1067,7 +1067,7 @@
   }
 
   /* ═══════════ 遮罩层 ═══════════
-     结算卡不再放「皮肤」入口（2026-10-06 用户要求）：换皮肤去工具条「个人中心 → 皮肤」。 */
+     结算卡不再放「皮肤」入口（2026-10-06 起）：换皮肤去工具条「个人中心 → 皮肤」。 */
 
   /* ── 玩法说明 ──
      第一次打开游戏时自动弹一次，本机记下「已读」（runner-help-seen），之后再来就不打扰；
@@ -1217,7 +1217,7 @@
 
   function openMe(tab) {
     if (helpVisible) return;                          // 玩法说明开着时先看说明
-    /* 2026-10-05 用户要求：个人中心一打开就是「个人」页（不再是商店/成就） */
+    /* 2026-10-05 起：个人中心一打开就是「个人」页（不再是商店/成就） */
     var want = (tab === "shop" || tab === "ach" || tab === "set") ? tab : "me";
     if (meTabOpen(want)) return;                      // 已经停在这个页面
     var cur = anyMeTabOpen();
@@ -1289,8 +1289,8 @@
      本地一份（runner-avatar）+ 云端一份（runner_scores.avatar，公开列，排行榜读它）。
      静态图：canvas 居中裁正方形 → 96×96 webp（不支持 webp 就退 jpeg），一张约 2~6KB。
      动图（GIF / 动画 WebP / APNG）：canvas 重绘只剩首帧，所以原样保存；
-       本站没有转码服务，长边 ≤ 128、data URL ≤ 40KB 由用户先裁好，超限时退回首帧静态图。
-     云存储那条路走不通：它只发短时效签名链接、且只给登录用户，而排行榜对所有访客开放。 */
+       本站没有转码服务，长边 ≤ 128、data URL ≤ 40KB 先裁好，超限时退回首帧静态图。
+     云存储那条路走不通：它只发短时效签名链接、且只给登录账号，而排行榜对所有访客开放。 */
   var AVATAR_SIDE = 96;
   var AVATAR_MAX_BYTES = 8 * 1024 * 1024;   // 原图上限：再大就先劝退，别把浏览器拖死
   var AVATAR_URL_MAX = 40960;               // 与 D1 里 avatar 列的 CHECK 一致
@@ -1425,7 +1425,7 @@
     }).then(function () { renderAvatar(); })["catch"](function () {});
   }
 
-  /* ── 成就进度（只有一条总进度：成就已不分档，用户 2026-10-05 要求） ── */
+  /* ── 成就进度（只有一条总进度：成就已不分档，2026-10-05 起） ── */
   function renderMeAch() {
     var snap = (Ach && Ach.snapshot) ? Ach.snapshot() : null;
     if (!snap) return;
@@ -1456,7 +1456,7 @@
         ? "已登录"
         : "未登录 · 头像只存在本机，成绩以「访客 N」自动上传";
     }
-    /* 改名只对登录用户开放；访客走自动编号 */
+    /* 改名只对登录账号开放；访客走自动编号 */
     if (elNickRow) elNickRow.classList.toggle("hidden", !logged);
     if (elNickHint) {
       elNickHint.textContent = logged
@@ -2738,7 +2738,7 @@
     if (btnMePick) btnMePick.addEventListener("click", pickAvatar);
     if (btnMeClear) btnMeClear.addEventListener("click", function () { saveAvatar(""); });
     if (elMeFile) elMeFile.addEventListener("change", onAvatarFile);
-    /* 改名卡（登录用户）：保存按钮 + 回车提交 */
+    /* 改名卡（登录账号）：保存按钮 + 回车提交 */
     if (btnNickSave) btnNickSave.addEventListener("click", saveNick);
     if (elNickInput) elNickInput.addEventListener("keydown", function (e) {
       if (e.key === "Enter") { e.preventDefault(); saveNick(); }
@@ -2895,7 +2895,7 @@
     if (!jobs.length) { setTimeout(reload, 900); return; }
     var settled = false;
     var finish = function (msg) { if (settled) return; settled = true; go(msg); };
-    var timer = setTimeout(function () { finish(""); }, 4000);       // 网络慢也不能把用户卡在这儿
+    var timer = setTimeout(function () { finish(""); }, 4000);       // 网络慢也不能一直卡在这儿
     Promise.all(jobs).then(function (rs) {
       clearTimeout(timer);
       var a = rs[0], wal = rs[1];

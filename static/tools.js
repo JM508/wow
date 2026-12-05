@@ -125,7 +125,7 @@
   }
 
   /* ── 运行环境预热（2026-11-21）────────────────────────────
-     用户反馈两件事：模型下载慢、进度条一格一格地跳（25% 一跳）。
+     两个老问题：模型下载慢、进度条一格一格地跳（25% 一跳）。
      模型走 CDN 且带一年强缓存，首访那十几 MB 省不掉；能做的是
        ① 选好图就在后台开始下，把「看说明的时间」用来下载；
        ② 自己用流式 fetch 读字节，进度按真实字节连续走，
@@ -358,7 +358,7 @@
       state.inW = bmp.width;
       state.inH = bmp.height;
       showPreview(file);
-      /* 选好图就开始后台下运行环境与模型：用户读说明、调模型的时间里下完，
+      /* 选好图就开始后台下运行环境与模型：等读说明、调模型的时间一并下完，
          点「开始提升画质」时就不用再干等十几 MB。失败无妨，run() 里还会再要一次。 */
       warmModel(pickModel());
       if (fileInfo) fileInfo.textContent = bmp.width + " × " + bmp.height + " · " + humanSize(file.size);
@@ -495,7 +495,7 @@
         }
         progress(100, true);
         /* 完成后的话术由 draw() 的打包回调负责（「正在打包图片…」→「完成，可以保存了」），
-           这里不再写，否则会把「正在打包」覆盖成「完成」，用户点下去还是空链接。 */
+           这里不再写，否则会把「正在打包」覆盖成「完成」，点下去还是空链接。 */
         state.busy = false;
         if (runBtn) { runBtn.disabled = false; runBtn.classList.remove("is-busy"); }
         /* 结果已画进 canvas，位图立刻还给浏览器 */
@@ -532,7 +532,7 @@
     ctx.drawImage(bitmap, 0, 0, w, h, 0, 0, w, h);
     if (outCard) outCard.hidden = false;
     /* 打包状态要如实说：canvastoBlob 是异步的，大图要一两秒。
-       以前这里先写「完成，可以保存了」再异步转码，用户在这段时间点保存只会跳回页首。 */
+       以前这里先写「完成，可以保存了」再异步转码，在这段时间点保存只会跳回页首。 */
     if (dlLink) {
       dlLink.setAttribute("download", state.name + "-upscaled.png");
       say("正在打包图片…");

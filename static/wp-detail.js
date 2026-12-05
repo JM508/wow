@@ -3,7 +3,7 @@
  * 职责：
  *   1) 下载：fetch webp → canvas 本机转 JPEG，转不动（老浏览器）回退直接存 webp；
  *      跨域失败兜底新标签打开。成功后向 /api/wallpapers/stats 报一次下载。
- *   2) 元信息填充：下载量、收藏量（2026-11-21 起分辨率比例与色系已按用户要求去掉）。
+ *   2) 元信息填充：下载量、收藏量（2026-11-21 起分辨率比例与色系已去掉）。
  *      下载量与收藏量取自站点接口（D1 全站累计），不是本机记录。
  * 页面数据挂在 article.wp-detail 的 data-wpd-* 属性上（CSP 禁内联样式/脚本，
  * 动态颜色一律走 CSSOM）。
@@ -47,7 +47,7 @@
   }
 
   /* ── 元信息：下载量 / 收藏量 ──
-     2026-11-21 用户要求：去掉分辨率后的比例小字与「色系」一项，
+     2026-11-21 起：去掉分辨率后的比例小字与「色系」一项，
      这两块连同色系换算一起删干净，别再留没人用的 DOM 查询。 */
   var dlN = document.getElementById("wpd-dl-n");
   var favN = document.getElementById("wpd-fav-n");
@@ -84,7 +84,7 @@
       body: JSON.stringify({ slug: slug, action: "download", device: deviceId() })
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(paintStats)
-      .catch(function () { /* 计数失败不影响用户已拿到的图 */ });
+      .catch(function () { /* 计数失败不影响已拿到的图 */ });
   }
 
   loadStats();

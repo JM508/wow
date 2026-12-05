@@ -6,7 +6,7 @@
        中等 = 能赢就赢、要挡就挡，其余随机（会漏，但不好糊弄）
        困难 = minimax 完整搜索，理论上不可战胜（最好结果是平局）
    · 战绩按难度分别存在本机（localStorage）。
-   · 积分（2026-10-06 用户要求）：胜 +难度分、负 −难度分、平不动（简单 1 / 中等 2 / 困难 3）。
+   · 积分（2026-10-06 起）：胜 +难度分、负 −难度分、平不动（简单 1 / 中等 2 / 困难 3）。
      每个难度各算各的，排行榜上排的就是这个积分。
    · 云端：把当前难度的积分提交到 game_scores（GameRank 只收比本人更高的分，
      所以输棋掉分那一次不会覆盖榜上的最好成绩）。
@@ -142,7 +142,7 @@
     if (elLose) elLose.textContent = s.lose;
   }
 
-  /* 本难度积分：胜 +难度分、负 −难度分、平 0（2026-10-06 用户要求） */
+  /* 本难度积分：胜 +难度分、负 −难度分、平 0（2026-10-06 起） */
   function points(m) {
     var s = score[m] || { win: 0, lose: 0 };
     return ((s.win | 0) - (s.lose | 0)) * (POINTS[m] || 1);
@@ -427,7 +427,7 @@
     var t = e.target;
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
     /* 难度下拉框（#ttt-level）也有自己的键盘语义：1-9 是数字快选、方向键切换选项。
-       不挡住它，焦点会被抢到棋盘格上，纯键盘用户选不了难度（2026-10-23 修）。 */
+       不挡住它，焦点会被抢到棋盘格上，纯键盘操作选不了难度（2026-10-23 修）。 */
     if (t && (t.tagName === "SELECT" || (t.closest && t.closest("select")))) return;
     if (window.MeCenter && window.MeCenter.isOpen && window.MeCenter.isOpen()) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -515,7 +515,7 @@
   });
 
   /* 云端清除：cloud.js 的 RPC（登录按账号删，访客按设备删）。
-     云服务不可用时静默跳过 —— 本机战绩已经清了，下次连上云再由用户手动重试。 */
+     云服务不可用时静默跳过 —— 本机战绩已经清了，下次连上云再手动重试。 */
   function clearCloudScores() {
     try {
       if (window.WowCloud && window.WowCloud.games && window.WowCloud.games.clearMy) {

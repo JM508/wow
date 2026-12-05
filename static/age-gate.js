@@ -48,7 +48,7 @@
     viewLabel: "只看背景图（隐藏页面其他内容）",
     viewExitLabel: "退出看图（恢复页面）",
 
-    // 选「否」时跳转的目标（2026-11-21 用户要求：固定跳 B 站移动版，不再随机分散）
+    // 选「否」时跳转的目标（2026-11-21 起：固定跳 B 站移动版，不再随机分散）
     noTargets: [
       { name: "哔哩哔哩", url: "https://m.bilibili.com/" }
     ],
@@ -75,7 +75,7 @@
 
   CFG.question = "您是否已满 " + CFG.minAge + " 周岁？";
   /* 2026-10-31：按站点要求移除说明文案（desc / captchaDesc / captchaNote 不再渲染）
-     2026-11-01：用户要求把「本站内容可能包含成人向娱乐内容，请确认您已年满 18 周岁。」
+     2026-11-01：把「本站内容可能包含成人向娱乐内容，请确认您已年满 18 周岁。」
      这句也去掉 —— CFG.foot 不再定义、界面不再输出。 */
   CFG.foot = "";
   /* ═══════════════════════════════════════════════════════════ */
@@ -273,7 +273,7 @@
   /* ---------- 遮罩渲染：第一步「是否满 18」→ 第二步「滑块人机验证」 ---------- */
   function cardHtml(inner) {
     /* 2026-10-31：界面不放表情徽标
-       2026-11-01：按用户要求去掉底部说明句（本站内容可能包含成人向娱乐内容…），
+       2026-11-01：去掉底部说明句（本站内容可能包含成人向娱乐内容…），
        整个 .ag-foot 不再输出。 */
     return '<div class="ag-card">' +
         inner +
@@ -341,7 +341,7 @@
             ' aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"' +
             ' aria-valuetext="0%，未通过">' + ICON_ARROW + '</div>' +
         '</div>');
-    /* 2026-11-01 用户要求：去掉「返回上一步」按钮，验证步骤只保留滑块与结果提示。 */
+    /* 2026-11-01 起：去掉「返回上一步」按钮，验证步骤只保留滑块与结果提示。 */
 
     var track = el.querySelector("#ag-slider");
     var knob  = el.querySelector("#ag-slider-knob");
@@ -433,7 +433,7 @@
     document.addEventListener("pointercancel", endDrag);
 
     /* 键盘：方向键 10% 一档，Home 归零，End / 空格 / Enter 直接到底。
-       键盘通道不做时长与轨迹判定 —— 那是给脚本准备的门槛，不该拦键盘用户。 */
+       键盘通道不做时长与轨迹判定 —— 那是给脚本准备的门槛，不该拦键盘操作。 */
     knob.addEventListener("keydown", function (e) {
       if (busy) return;
       var k = e.key;

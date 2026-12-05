@@ -20,7 +20,7 @@
   /* 云 SDK 是 defer 加载的，取的时候可能还没就绪 —— 一律懒取，不缓存 */
   function C() { return global.WowCloud || null; }
   /* me-center partial 在页面里排在 cloud.js 之前，本文件执行时 WowCloud
-     多半还没定义 —— 直接 C() 会读到 null，登录用户也被画成「未登录」，
+     多半还没定义 —— 直接 C() 会读到 null，登录账号也被画成「未登录」，
      且之后再无重绘。这里等 cloud.js 就绪（defer 脚本按文档序执行，几十毫秒内）
      再跑一次回调；2 秒仍没等到就放弃（云服务不可用的页面保持默认 UI）。 */
   function whenCloud(fn) {
@@ -71,7 +71,7 @@
      本文件只负责「进游戏时把已存的设置应用上」，读写都在设置页做。 */
   applyA11y();
 
-  /* ═══════════ ④ 显示设置（2026-10-22 应用户要求搬回第四页签内嵌） ═══════════
+  /* ═══════════ ④ 显示设置（2026-10-22 搬回第四页签内嵌） ═══════════
      与 /settings/ 页同一套存储：localStorage["wow-a11y-v1"] + sessionStorage["pref-theme"]，
      只记本机、不上云，两边互相打开都能读到同一份。 */
   function saveA11y() {
@@ -163,7 +163,7 @@
     if (on && elWho) {
       var u = (C().user && C().user()) || {};
       var n = (C().nick && C().nick()) || (C().nickOrDefault && C().nickOrDefault()) || "玩家";
-      /* 2026-10-23：把邮箱也亮出来 —— 用户反馈登录后「看不出云账号在哪」，
+      /* 2026-10-23：把邮箱也亮出来 —— 登录后「看不出云账号在哪」，
          只显示昵称时和未登录几乎没差别；带上邮箱身份一目了然。 */
       elWho.textContent = "已登录 · " + n + (u.email ? " · " + u.email : "");
     }
@@ -254,9 +254,9 @@
   paintA11y();
   paintAccount();
   /* 云层就绪后再画一次 + 接上会话查询：user() 在会话回来前恒空，
-     不重绘的话已登录用户会一直看到「未登录」（2026-10-22 修，含加载顺序问题）。
+     不重绘的话已登录状态会一直显示成「未登录」（2026-10-22 修，含加载顺序问题）。
      2026-10-23 再加两拍兜底重绘：会话/榜单是异步链，任何一步竞态
-     都不能让账号栏停在旧状态（用户反馈登录后账号栏会整块消失/停错）。 */
+     都不能让账号栏停在旧状态（登录后账号栏会整块消失 / 停错）。 */
   whenCloud(function () {
     if (C().onAuthChange) C().onAuthChange(paintAccount);
     if (C().session) C().session().then(function () { paintAccount(); })["catch"](function () {});
