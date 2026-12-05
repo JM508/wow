@@ -1,8 +1,8 @@
 {
-  "versionCode": 9,
-  "versionName": "1.8",
-  "size": 10692965,
-  "sha256": "c187521be1286227a1d9b3b6f6523113e9d3c26d5e572de2ffc0446bcb1f2c01",
+  "versionCode": 10,
+  "versionName": "1.9",
+  "size": 10693473,
+  "sha256": "f528d5ac6112ec6e2f2df0a1a51462176d3618b9af748cfc5233a81d5597efc9",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "应用图标换成桌面版同款；修复状态栏透明与深色误判；启动自动检查更新；新增保存目录、通知栏增强进度、导出日志"
+  "notes": "修复「提示有新版本、装完还是旧版」：安装包改用带版本号的文件名，并在交给安装器前核对包内版本；图标沿用桌面版同款"
 }
