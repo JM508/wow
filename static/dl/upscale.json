@@ -1,8 +1,8 @@
 {
-  "versionCode": 11,
-  "versionName": "1.10",
-  "size": 10693465,
-  "sha256": "edfb11bfa17f1b1281ee4d7a9645c79bd4f60dd2f1c286f3dbd691e76f6394fd",
+  "versionCode": 12,
+  "versionName": "1.11",
+  "size": 10693473,
+  "sha256": "7e4117fa3b4e7f40f12d7cb7d211fdfba3b845e8628042dc7f430a5b517826f8",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置项「通知栏增强进度」改名为「通知栏画质提升进度」；其余同 1.9"
+  "notes": "设置项小字改为「未开启，画质提升通知将不可见」；标题「通知栏画质提升进度」沿用 1.10 改法"
 }
