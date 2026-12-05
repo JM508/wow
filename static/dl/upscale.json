@@ -1,8 +1,8 @@
 {
-  "versionCode": 10,
-  "versionName": "1.9",
-  "size": 10693473,
-  "sha256": "f528d5ac6112ec6e2f2df0a1a51462176d3618b9af748cfc5233a81d5597efc9",
+  "versionCode": 11,
+  "versionName": "1.10",
+  "size": 10693465,
+  "sha256": "edfb11bfa17f1b1281ee4d7a9645c79bd4f60dd2f1c286f3dbd691e76f6394fd",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "修复「提示有新版本、装完还是旧版」：安装包改用带版本号的文件名，并在交给安装器前核对包内版本；图标沿用桌面版同款"
+  "notes": "设置项「通知栏增强进度」改名为「通知栏画质提升进度」；其余同 1.9"
 }
