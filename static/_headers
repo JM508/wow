@@ -23,6 +23,16 @@
   # 注意：不能在 /* 里写 Cache-Control——Pages 会把多条规则的同名头拼接而非覆盖。
   # Pages 对 HTML 默认即为 no-cache（max-age=0, must-revalidate），无需手动设置。
 
+# ═══ 安卓版更新包（应用里「检查更新」用） ═══
+# 清单必须不缓存：缓存住了就永远读到上一版的 versionCode，永远提示「已是最新」。
+# APK 的 URL 固定（/dl/WowUpscale.apk 覆盖发布），只给 5 分钟缓存，
+# 应用侧还会按清单里的 sha256 校验，下到半截或旧包会直接删掉。
+/dl/upscale.json
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/dl/*.apk
+  Cache-Control: public, max-age=300
+
 # ═══ 静态资源长期缓存 ═══
 # JS / CSS：一年强缓存 + immutable。⚠️ 所有引用都带 ?v= 版本号
 # （hugo.toml 的 params.assetVer），改了代码必须换版本号，否则浏览器一年不更新。

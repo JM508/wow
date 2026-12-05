@@ -66,7 +66,7 @@
     "tools.about": "Notes",
     "tools.about1": "Everything runs in your browser (single-threaded WASM). The image is never uploaded and works offline.",
     "tools.about2": "The first run downloads the runtime and model (~18 MB), then it comes from the browser cache. The bar may pause for a few seconds while that happens.",
-    "tools.about3": "To keep memory in check, oversized inputs are shrunk first: 384px for Real-CUGAN (2×), 512px for Real-ESRGAN (4×).",
+    "tools.about3": "Inputs are never downscaled — the image is processed at its original size. Very large images take far longer and may fail if the device runs out of memory.",
     "tools.about4": "One image at a time, and memory is released as soon as the job finishes. It runs single-threaded, so a picture usually takes from ten-odd seconds to a minute; bigger images take longer.",
     "tools.about5": "Real-CUGAN is best for line art and anime illustrations; Real-ESRGAN is steadier on real photos and scenery.",
     "tools.home": "Back home",
