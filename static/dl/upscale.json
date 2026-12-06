@@ -1,8 +1,8 @@
 {
-  "versionCode": 20,
-  "versionName": "1.19",
-  "size": 10841312,
-  "sha256": "7bd07b0e1724f8bd01b51366a9a64d627181cac205c78a440bd93ebb34835fac",
+  "versionCode": 21,
+  "versionName": "1.20",
+  "size": 10841864,
+  "sha256": "1ee201949e9d7d492ca88a84643f3f5131f5c7b86973520e0a95a33efd315e83",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置-关于新增「支持开发」，扫微信赞赏码即可支持，也能把码保存到相册"
+  "notes": "修好动态色彩：按系统壁纸取色，浅色/深色各取对应档位，切换外观时同步换色"
 }
