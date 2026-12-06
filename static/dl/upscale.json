@@ -1,8 +1,8 @@
 {
-  "versionCode": 17,
-  "versionName": "1.16",
-  "size": 10694877,
-  "sha256": "0a229189f53b1aec476d22b3bb39a66a1fd5829f6cf74c7d04884b6e3c508b74",
+  "versionCode": 18,
+  "versionName": "1.17",
+  "size": 10696377,
+  "sha256": "f635efd471fe53b9c826c2e46b24316540d5fa8130a3ad6d33ef46722bbbdc6a",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "点「检查更新」只查不装，结果显示在行尾，再点一次才开始下载"
+  "notes": "设置按钮固定在屏幕右上角；通用设置新增「锁屏后保持画质提升」，开启后持 WakeLock 与 WiFi 锁，并可加入忽略电池优化白名单"
 }
