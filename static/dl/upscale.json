@@ -1,8 +1,8 @@
 {
-  "versionCode": 16,
-  "versionName": "1.15",
-  "size": 10694677,
-  "sha256": "c05be5a2239cd1956844e04066faf97468d0b1f46b8dfc118c706d8875ba4c07",
+  "versionCode": 17,
+  "versionName": "1.16",
+  "size": 10694877,
+  "sha256": "0a229189f53b1aec476d22b3bb39a66a1fd5829f6cf74c7d04884b6e3c508b74",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "主界面去掉卡片底板，工具居中显示；设置里新增 GitHub 仓库入口，检查更新移到通用设置"
+  "notes": "点「检查更新」只查不装，结果显示在行尾，再点一次才开始下载"
 }
