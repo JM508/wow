@@ -1,8 +1,8 @@
 {
-  "versionCode": 21,
-  "versionName": "1.20",
-  "size": 10841864,
-  "sha256": "1ee201949e9d7d492ca88a84643f3f5131f5c7b86973520e0a95a33efd315e83",
+  "versionCode": 22,
+  "versionName": "1.21",
+  "size": 10852636,
+  "sha256": "676ff722717a971528b442cafbddae4e82cb19f392804db8ba571eccdc2405d3",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "修好动态色彩：按系统壁纸取色，浅色/深色各取对应档位，切换外观时同步换色"
+  "notes": "设置新增语言选项（跟随系统/简中/繁中/英文/日文）；主界面上移、精简副标题"
 }
