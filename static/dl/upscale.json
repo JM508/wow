@@ -1,8 +1,8 @@
 {
-  "versionCode": 19,
-  "versionName": "1.18",
-  "size": 10698233,
-  "sha256": "bcf13b771d10f2906de7448890204178db275bd8b6792b8b2561cccdf889ea9f",
+  "versionCode": 20,
+  "versionName": "1.19",
+  "size": 10841312,
+  "sha256": "7bd07b0e1724f8bd01b51366a9a64d627181cac205c78a440bd93ebb34835fac",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "「深色模式」改名「主题与外观」，新增主题色与动态色彩（从系统壁纸取色）；明暗外观改成跟随系统/浅色/深色三选一"
+  "notes": "设置-关于新增「支持开发」，扫微信赞赏码即可支持，也能把码保存到相册"
 }
