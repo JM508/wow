@@ -1,8 +1,8 @@
 {
-  "versionCode": 18,
-  "versionName": "1.17",
-  "size": 10696377,
-  "sha256": "f635efd471fe53b9c826c2e46b24316540d5fa8130a3ad6d33ef46722bbbdc6a",
+  "versionCode": 19,
+  "versionName": "1.18",
+  "size": 10698233,
+  "sha256": "bcf13b771d10f2906de7448890204178db275bd8b6792b8b2561cccdf889ea9f",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置按钮固定在屏幕右上角；通用设置新增「锁屏后保持画质提升」，开启后持 WakeLock 与 WiFi 锁，并可加入忽略电池优化白名单"
+  "notes": "「深色模式」改名「主题与外观」，新增主题色与动态色彩（从系统壁纸取色）；明暗外观改成跟随系统/浅色/深色三选一"
 }
