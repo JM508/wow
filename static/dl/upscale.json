@@ -1,8 +1,8 @@
 {
-  "versionCode": 15,
-  "versionName": "1.14",
-  "size": 10693921,
-  "sha256": "45ca2464ebf2dc11cf4049e73059f6e8c9ce00696b763241e7028ec245e9a94e",
+  "versionCode": 16,
+  "versionName": "1.15",
+  "size": 10694677,
+  "sha256": "c05be5a2239cd1956844e04066faf97468d0b1f46b8dfc118c706d8875ba4c07",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "默认保存到「下载/Wow画质提升」，设置里的保存目录显示的就是文件管理里那一层；自选目录改显示相对位置"
+  "notes": "主界面去掉卡片底板，工具居中显示；设置里新增 GitHub 仓库入口，检查更新移到通用设置"
 }
