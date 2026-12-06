@@ -1,8 +1,8 @@
 {
-  "versionCode": 22,
-  "versionName": "1.21",
-  "size": 10852636,
-  "sha256": "676ff722717a971528b442cafbddae4e82cb19f392804db8ba571eccdc2405d3",
+  "versionCode": 23,
+  "versionName": "1.22",
+  "size": 10852672,
+  "sha256": "c76736c02f43cdb401b8bf6e46eeb145610782222bc88b69504c2c341681df63",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置新增语言选项（跟随系统/简中/繁中/英文/日文）；主界面上移、精简副标题"
+  "notes": "主界面内容整体下移；语言移入通用分组，「通用设置」改名「通用」"
 }
