@@ -1,8 +1,8 @@
 {
-  "versionCode": 23,
-  "versionName": "1.22",
-  "size": 10852672,
-  "sha256": "c76736c02f43cdb401b8bf6e46eeb145610782222bc88b69504c2c341681df63",
+  "versionCode": 24,
+  "versionName": "1.25",
+  "size": 16661842,
+  "sha256": "4bd7cd8e0a1c6a3337ce740166c3836649c49c539c21ba916cd9b5ddd32eae6f",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "主界面内容整体下移；语言移入通用分组，「通用设置」改名「通用」"
+  "notes": "改用原生 GPU 推理，速度提升约 10 倍，断网也能用"
 }
