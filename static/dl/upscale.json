@@ -1,8 +1,8 @@
 {
-  "versionCode": 25,
-  "versionName": "1.3",
-  "size": 16668838,
-  "sha256": "c2da2b861d841372cae18f6fbe9c237be39fe562eb56a686bd7af7b43053751b",
+  "versionCode": 26,
+  "versionName": "1.35",
+  "size": 16669538,
+  "sha256": "6aa0bb548464138e566403a378e1f03b7bd810e883b7f9c1df92bbdd6ef0fa4f",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "圆形进度环与平滑进度；提升画质期间可取消；新增性能与内存保护设置（GPU/后端、分块、并发、超大图保护）；移除使用说明"
+  "notes": "增强中进度环移到图片正中：环内百分比、环下方显示「模型 增强中，请稍候」，选图占位与「选择图片」按钮自动收起，尺寸标签改为原图 → 目标"
 }
