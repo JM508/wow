@@ -1,8 +1,8 @@
 {
-  "versionCode": 27,
-  "versionName": "1.4",
-  "size": 16669950,
-  "sha256": "40677581784f857062958dc105a4131282cb233b14676fb8a26d271819703683",
+  "versionCode": 28,
+  "versionName": "1.45",
+  "size": 16669942,
+  "sha256": "6a1ba128b0436dfbbb7b9bc30f3717fdde42ad828780ed38cde9fb046989162f",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "增强时不再模糊或压暗背后的图片：进度环与百分比直接浮在清晰的原图上，环下方一行提示；分辨率移到图片下方做成左对齐胶囊（原图 → 目标），只在提升画质时显示进度与百分比"
+  "notes": "修复更新弹窗里「立刻安装」点了没反应的问题（下载按钮的事件被一处未定义变量打断）；其余同 1.4：增强时不模糊原图、分辨率胶囊在图片下方"
 }
