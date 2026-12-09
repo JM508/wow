@@ -1,8 +1,8 @@
 {
-  "versionCode": 26,
-  "versionName": "1.35",
-  "size": 16669538,
-  "sha256": "6aa0bb548464138e566403a378e1f03b7bd810e883b7f9c1df92bbdd6ef0fa4f",
+  "versionCode": 27,
+  "versionName": "1.4",
+  "size": 16669950,
+  "sha256": "40677581784f857062958dc105a4131282cb233b14676fb8a26d271819703683",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "增强中进度环移到图片正中：环内百分比、环下方显示「模型 增强中，请稍候」，选图占位与「选择图片」按钮自动收起，尺寸标签改为原图 → 目标"
+  "notes": "增强时不再模糊或压暗背后的图片：进度环与百分比直接浮在清晰的原图上，环下方一行提示；分辨率移到图片下方做成左对齐胶囊（原图 → 目标），只在提升画质时显示进度与百分比"
 }
