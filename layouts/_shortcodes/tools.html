@@ -42,21 +42,23 @@
     <span class="tool-drop-t" data-i18n="tools.drop">从相册选择一张图片</span>
     <span class="tool-drop-s" data-i18n="tools.drops">体验画质提升</span>
     <span class="tool-pick" aria-hidden="true" data-i18n="tools.pick">选择图片</span>
+    {{- /* 增强中：进度浮层压在图片正中，环下方一行状态；占位文案与「选择图片」由 CSS 收起 */}}
+    <div class="tool-prog" id="tol-prog" hidden>
+      <div class="tool-ring" id="tol-ring">
+        <svg class="tool-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+          <circle class="tool-ring-track" cx="60" cy="60" r="52"></circle>
+          <circle class="tool-ring-fill" id="tol-ring-fill" cx="60" cy="60" r="52"></circle>
+        </svg>
+        <span class="tool-ring-num" id="tol-ring-num">0%</span>
+      </div>
+      <p class="tool-prog-say" id="tol-prog-say" role="status" aria-live="polite"></p>
+      <button type="button" class="tool-cancel" id="tol-cancel" hidden>取消</button>
+    </div>
   </div>
   <input type="file" id="tol-file" class="tool-file" accept="image/png,image/jpeg,image/webp" tabindex="-1" aria-hidden="true">
   <p class="tool-fileinfo" id="tol-fileinfo" role="status" aria-live="polite"></p>
 
   <button type="button" class="tool-run" id="tol-run" disabled data-i18n="tools.run">开始提升画质</button>
-  <div class="tool-prog" id="tol-prog" hidden>
-    <div class="tool-ring" id="tol-ring">
-      <svg class="tool-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
-        <circle class="tool-ring-track" cx="60" cy="60" r="52"></circle>
-        <circle class="tool-ring-fill" id="tol-ring-fill" cx="60" cy="60" r="52"></circle>
-      </svg>
-      <span class="tool-ring-num" id="tol-ring-num">0%</span>
-    </div>
-    <button type="button" class="tool-cancel" id="tol-cancel" hidden>取消</button>
-  </div>
   <p class="tool-status" id="tol-status" role="status" aria-live="polite">先选一张图片，再点「开始提升画质」</p>
   <p class="tool-tip" id="tol-tip" hidden></p>
 
