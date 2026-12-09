@@ -1,8 +1,8 @@
 {
-  "versionCode": 24,
-  "versionName": "1.25",
-  "size": 16663154,
-  "sha256": "b4f4b615f2eb8971fef410a4f38f7d9180e69be96046d56558ae37adc4c281ae",
+  "versionCode": 25,
+  "versionName": "1.3",
+  "size": 16668838,
+  "sha256": "c2da2b861d841372cae18f6fbe9c237be39fe562eb56a686bd7af7b43053751b",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "原生 GPU 推理提速约 10 倍，断网可用；检查更新改为弹窗提示，支持下载进度与跳过版本"
+  "notes": "圆形进度环与平滑进度；提升画质期间可取消；新增性能与内存保护设置（GPU/后端、分块、并发、超大图保护）；移除使用说明"
 }
