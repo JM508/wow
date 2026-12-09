@@ -48,7 +48,14 @@
 
   <button type="button" class="tool-run" id="tol-run" disabled data-i18n="tools.run">开始提升画质</button>
   <div class="tool-prog" id="tol-prog" hidden>
-    <div class="tool-prog-bar" id="tol-bar"></div>
+    <div class="tool-ring" id="tol-ring">
+      <svg class="tool-ring-svg" viewBox="0 0 120 120" aria-hidden="true">
+        <circle class="tool-ring-track" cx="60" cy="60" r="52"></circle>
+        <circle class="tool-ring-fill" id="tol-ring-fill" cx="60" cy="60" r="52"></circle>
+      </svg>
+      <span class="tool-ring-num" id="tol-ring-num">0%</span>
+    </div>
+    <button type="button" class="tool-cancel" id="tol-cancel" hidden>取消</button>
   </div>
   <p class="tool-status" id="tol-status" role="status" aria-live="polite">先选一张图片，再点「开始提升画质」</p>
   <p class="tool-tip" id="tol-tip" hidden></p>
