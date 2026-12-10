@@ -53,7 +53,7 @@
 
     /* 工具页 · 画质提升（动态进度/报错仍为中文，与游戏内提示同口径） */
     "tools.title": "Image upscaling",
-    "tools.sub": "2x / 4x upscale, image never leaves your device",
+    "tools.sub": "2x upscale, image never leaves your device",
     "tools.drop": "Choose a photo from your device",
     "tools.drops": "See the difference",
     "tools.pick": "Choose image",
@@ -126,7 +126,7 @@
     },
     "/tools/upscale/": {
       t: "Image upscaling",
-      d: "Upscale images on your own device: Real-CUGAN (2x) for anime and art, Real-ESRGAN (4x) for everything else. Nothing is uploaded."
+      d: "Upscale images on your own device: Real-CUGAN (2x) for anime and art, Real-ESRGAN (2x) for everything else. Nothing is uploaded."
     }
   };
 
