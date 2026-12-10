@@ -1,8 +1,8 @@
 {
-  "versionCode": 29,
-  "versionName": "1.5",
-  "size": 16669790,
-  "sha256": "e0d203569c7eb2aba5ed3d743e6735bd85c77737392999d3a9aa0dd52dcb4bc9",
+  "versionCode": 30,
+  "versionName": "1.55",
+  "size": 16676706,
+  "sha256": "1b51cad66d421bf9322565ef745aa228eeb448683ec0f9d7c5e0b1453ca7ef87",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置里去掉单独的推理后端按钮，后端改为跟随 GPU 加速开关；Real-ESRGAN 不再叠两遍做 4×，两个模型都只放大 2 倍，速度更快、边缘更干净"
+  "notes": "配色跟随系统主题色，深色模式状态栏真透明；新增画质提升历史记录，可从通用设置进入，支持多选删除；设置去掉推理后端按钮，两个模型都只放大 2 倍，速度更快、边缘更干净"
 }
