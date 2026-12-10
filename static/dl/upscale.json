@@ -1,8 +1,8 @@
 {
-  "versionCode": 28,
-  "versionName": "1.45",
-  "size": 16669942,
-  "sha256": "6a1ba128b0436dfbbb7b9bc30f3717fdde42ad828780ed38cde9fb046989162f",
+  "versionCode": 29,
+  "versionName": "1.5",
+  "size": 16669790,
+  "sha256": "e0d203569c7eb2aba5ed3d743e6735bd85c77737392999d3a9aa0dd52dcb4bc9",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "修复更新弹窗里「立刻安装」点了没反应的问题（下载按钮的事件被一处未定义变量打断）；其余同 1.4：增强时不模糊原图、分辨率胶囊在图片下方"
+  "notes": "设置里去掉单独的推理后端按钮，后端改为跟随 GPU 加速开关；Real-ESRGAN 不再叠两遍做 4×，两个模型都只放大 2 倍，速度更快、边缘更干净"
 }
