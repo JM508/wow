@@ -1,8 +1,8 @@
 {
-  "versionCode": 32,
-  "versionName": "1.65",
-  "size": 16686482,
-  "sha256": "c2e9dc73430a17d21a970ed750518bca3030413166601c60d42d0fa12adc9ecd",
+  "versionCode": 33,
+  "versionName": "1.7",
+  "size": 16688926,
+  "sha256": "5ccb7ae5dc9db7d306404262f1fc2e3e5b0a407646dcdcc918df394fd7387e12",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "修一轮稳定性问题：历史记录索引缺字段时不再误删整目录、同一毫秒连存两张不再互相覆盖、大图读取不再截断；安装未知来源授权期间进程被回收也能接着装；清缓存不再删掉待安装的更新包；诊断日志的标签带冒号不会再丢条目，分享日志带上 ClipData；关闭云备份"
+  "notes": "取消安装后再点安装不用重新下载，装完新版才清旧包；版本里新增「清除旧版安装包」；诊断日志清空、删除历史记录都改成确认弹窗；进度环按数字往上走，不再从 2% 直接跳到 100%"
 }
