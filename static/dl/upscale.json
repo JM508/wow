@@ -1,8 +1,8 @@
 {
-  "versionCode": 31,
-  "versionName": "1.6",
-  "size": 16687918,
-  "sha256": "09458ceeef45b500a2b571320734f5d99188e2196c007621b11d5a9340a1b316",
+  "versionCode": 32,
+  "versionName": "1.65",
+  "size": 16686482,
+  "sha256": "c2e9dc73430a17d21a970ed750518bca3030413166601c60d42d0fa12adc9ecd",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "设置新增「问题反馈与诊断」和「版本」两个分组：问题反馈一键带上机型与脱敏异常摘要去 GitHub 提 Issue，诊断日志可查看、复制、分享、保存到下载；版本里新增「启动时自动检查更新」开关，默认开启"
+  "notes": "修一轮稳定性问题：历史记录索引缺字段时不再误删整目录、同一毫秒连存两张不再互相覆盖、大图读取不再截断；安装未知来源授权期间进程被回收也能接着装；清缓存不再删掉待安装的更新包；诊断日志的标签带冒号不会再丢条目，分享日志带上 ClipData；关闭云备份"
 }
