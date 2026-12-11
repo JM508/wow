@@ -1,8 +1,9 @@
 {
   "versionCode": 35,
   "versionName": "1.8",
-  "size": 16689286,
-  "sha256": "17f264eb572228944a64884e12b93c19cee4466647ea90f3434da9c0822c4a43",
+  "size": 16690242,
+  "sha256": "af26cefc06a8654c70420dc2e4d07e5a2580a8a9dd5ce9de1df58065a27826ce",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "通知栏进度改成跟应用里进度环一致，不再一个显示 2%、一个显示 30%"
+  "notes": "通知栏进度改成跟应用里进度环一致；发现新版本弹窗加了更新日志卡片",
+  "changelog": "### 修复\n\n- 通知栏的百分比改成跟应用里进度环显示的数字一致，不再一个显示 2%、一个显示 30%。\n- 模型下载那段时间，通知栏以前一直停在「正在计算…」，现在也跟着走了。\n\n### 其它\n\n- 「发现新版本」弹窗里的更新日志单独放进一张卡片，按发布说明的 Markdown 分条显示，长日志可以在卡片里滚动。\n"
 }
