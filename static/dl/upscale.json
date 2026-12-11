@@ -1,8 +1,8 @@
 {
   "versionCode": 31,
   "versionName": "1.6",
-  "size": 16687770,
-  "sha256": "d222621584c723f6b94a7b18692fb7da1a322eb1f3208b8adc56357d457afc50",
+  "size": 16687918,
+  "sha256": "09458ceeef45b500a2b571320734f5d99188e2196c007621b11d5a9340a1b316",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
   "notes": "设置新增「问题反馈与诊断」和「版本」两个分组：问题反馈一键带上机型与脱敏异常摘要去 GitHub 提 Issue，诊断日志可查看、复制、分享、保存到下载；版本里新增「启动时自动检查更新」开关，默认开启"
 }
