@@ -1,8 +1,8 @@
 {
-  "versionCode": 33,
-  "versionName": "1.7",
-  "size": 16688926,
-  "sha256": "5ccb7ae5dc9db7d306404262f1fc2e3e5b0a407646dcdcc918df394fd7387e12",
+  "versionCode": 34,
+  "versionName": "1.75",
+  "size": 16689098,
+  "sha256": "54f8784fadac763c896aa3f58054296f28787af7603e0e9190841d8c21263a61",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "取消安装后再点安装不用重新下载，装完新版才清旧包；版本里新增「清除旧版安装包」；诊断日志清空、删除历史记录都改成确认弹窗；进度环按数字往上走，不再从 2% 直接跳到 100%"
+  "notes": "「清除旧版安装包」改成开关，关掉后装完新版会保留旧包；顺手修掉启动时状态栏避让变量注入失败的报错"
 }
