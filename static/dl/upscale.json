@@ -1,9 +1,9 @@
 {
-  "versionCode": 35,
-  "versionName": "1.8",
-  "size": 16690242,
-  "sha256": "af26cefc06a8654c70420dc2e4d07e5a2580a8a9dd5ce9de1df58065a27826ce",
+  "versionCode": 36,
+  "versionName": "1.85",
+  "size": 16690894,
+  "sha256": "b0f7d099b7fb8266ac3af0d3e01af031b7d354597d637639e3b1094c5bf9dbf5",
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
-  "notes": "通知栏进度改成跟应用里进度环一致；发现新版本弹窗加了更新日志卡片",
-  "changelog": "### 修复\n\n- 通知栏的百分比改成跟应用里进度环显示的数字一致，不再一个显示 2%、一个显示 30%。\n- 模型下载那段时间，通知栏以前一直停在「正在计算…」，现在也跟着走了。\n\n### 其它\n\n- 「发现新版本」弹窗里的更新日志单独放进一张卡片，按发布说明的 Markdown 分条显示，长日志可以在卡片里滚动。\n"
+  "notes": "图片提升完会单独弹一条通知，点开回到应用",
+  "changelog": "### 新增\n\n- 图片提升完会单独弹一条通知：「画质提升完成」，点一下回到应用看结果。\n- 这条通知走独立渠道，能亮屏提示，不像进度条那样静悄悄。\n\n### 其它\n\n- 出图后进度通知自动收掉，通知栏不留残条。\n"
 }
