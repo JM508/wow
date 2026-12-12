@@ -6,5 +6,5 @@
   "url": "https://wow-blog.app.workbuddy.host/dl/WowUpscale.apk?sharecode=K5FOLVJHQR",
   "notes": "### 修复\n\n- 打开「锁屏时保持画质提升」却没给电池优化豁免时，返回应用后开关会自动关回去，和实际生效状态保持一致，不再出现开关亮着、锁屏就被系统冻结的情况。\n- 两个系统设置页都打不开（机型隐藏了入口）时，同样不再假装已生效：开关就地关回并给出提示，不留下一个点不动也关不掉的开关。\n\n### 优化\n\n- 电池优化豁免的核对改在应用回到前台时先做一遍，再决定是否加锁，避免短暂亮起后又跳回去的闪烁。",
   "changelog": "### 修复\n\n- 打开「锁屏时保持画质提升」却没给电池优化豁免时，返回应用后开关会自动关回去，和实际生效状态保持一致，不再出现开关亮着、锁屏就被系统冻结的情况。\n- 两个系统设置页都打不开（机型隐藏了入口）时，同样不再假装已生效：开关就地关回并给出提示，不留下一个点不动也关不掉的开关。\n\n### 优化\n\n- 电池优化豁免的核对改在应用回到前台时先做一遍，再决定是否加锁，避免短暂亮起后又跳回去的闪烁。",
-  "ghUrl": "https://github.com/JM508/Wow-Improved-image-quality/releases/download/v2.15/Wow-Upscaler-v2.15.apk"
+  "ghUrl": "https://github.com/JM508/Improvedimagequality/releases/download/v2.15/Wow-Upscaler-v2.15.apk"
 }
