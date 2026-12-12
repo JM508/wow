@@ -364,8 +364,9 @@
     function once() {
       return fetch(d1Url(path), {
         headers: { "cache-control": "no-cache" },
+        /* 单次 6 秒、最多两轮：原来 12 秒×2 在主站卡住时要等半分钟才显示失败 */
         signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
-          ? AbortSignal.timeout(12000) : undefined
+          ? AbortSignal.timeout(6000) : undefined
       }).then(function (r) {
         if (!r.ok) throw new Error("HTTP " + r.status);
         return r.json();

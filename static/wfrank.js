@@ -105,7 +105,10 @@
       qs.push(encodeURIComponent(k) + "=" + encodeURIComponent(query[k]));
     }
     return fetch(API + (qs.length ? "?" + qs.join("&") : ""), {
-      credentials: "omit", cache: "no-store", headers: { accept: "application/json" }
+      credentials: "omit", cache: "no-store", headers: { accept: "application/json" },
+      /* 主站链路慢时 8 秒就放弃，页面显示「排行榜加载失败」而不是一直转 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(8000) : undefined
     }).then(function (r) {
       if (!r.ok) throw new Error("HTTP " + r.status);
       return r.json();
@@ -212,6 +215,9 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: "omit",
+      /* 交成绩给 10 秒：超时就当这次没交上，inflight 会在下面的 catch 里复位 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(10000) : undefined,
       body: JSON.stringify(body)
     }).then(function (r) {
       return r.ok ? r.json() : null;

@@ -76,7 +76,14 @@
   function apiJson(params) {
     /* 没有 fetch 的环境（老浏览器、jsdom 单测）直接当「链路不可用」，走旧云 */
     if (apiState === "down" || typeof fetch !== "function") return Promise.resolve(null);
-    return fetch(apiUrl(params), { credentials: "omit", cache: "no-store" })
+    return fetch(apiUrl(params), {
+      credentials: "omit",
+      cache: "no-store",
+      /* 主站（Cloudflare 共享域名）偶发几十秒不回包：8 秒就放弃，按链路不可用走旧云。
+         超时只让这一次失败，不把 apiState 标成 down，避免抖动一次就永久降级 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(8000) : undefined
+    })
       .then(function (r) {
         if (apiDown(r.status)) { apiState = "down"; return null; }
         if (!r.ok) return null;
@@ -94,6 +101,9 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: "omit",
+      /* 写成绩给 10 秒：超时当链路不可用，回退旧云，不让提交按钮一直转圈 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(10000) : undefined,
       body: JSON.stringify(row)
     })
       .then(function (r) {

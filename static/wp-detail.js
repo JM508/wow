@@ -68,7 +68,10 @@
     if (typeof fetch !== "function") return;
     fetch(statsUrl(), {
       headers: { accept: "application/json" },
-      credentials: API_BASE ? "omit" : "same-origin"
+      credentials: API_BASE ? "omit" : "same-origin",
+      /* 8 秒拿不到就保持「—」，别让计数一直挂着等主站 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(8000) : undefined
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(paintStats)
       .catch(function () { /* 接口不可用就保持「—」，不编造数字 */ });
@@ -81,6 +84,9 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: API_BASE ? "omit" : "same-origin",
+      /* 计数是附带动作：10 秒不回就放弃，图片已经存好了 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(10000) : undefined,
       body: JSON.stringify({ slug: slug, action: "download", device: deviceId() })
     }).then(function (res) { return res.ok ? res.json() : null; })
       .then(paintStats)
@@ -128,7 +134,12 @@
     el.disabled = true;
     el.textContent = "下载中";
     var done = function () { el.disabled = false; el.textContent = old; };
-    fetch(url).then(function (r) {
+    fetch(url, {
+      /* 原图可能几 MB：给 30 秒；超时走下面的兜底，交给浏览器直连下载，
+         按钮不会一直停在「下载中」 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(30000) : undefined
+    }).then(function (r) {
       if (!r.ok) throw new Error("http " + r.status);
       return r.blob();
     }).then(function (blob) {

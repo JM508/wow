@@ -14,6 +14,7 @@
 
   var el = null;
   var swOffline = false;      // SW 回报的离线状态
+  var swSlow = false;         // SW 回报的「超时退回缓存」—— 是慢，不是断网
 
   function ensure() {
     if (el && el.parentNode) return el;
@@ -28,15 +29,20 @@
   }
 
   function isOffline() {
+    /* 超时退回缓存说明网络还在，只是慢：别把这种情况说成「无网络」 */
+    if (swSlow && navigator.onLine !== false) return false;
     return navigator.onLine === false || swOffline === true;
   }
 
   function paint() {
+    var slow = swSlow && navigator.onLine !== false;
     var off = isOffline();
     var box = ensure();
     if (!box) return;
-    if (off) {
-      box.textContent = "当前无网络 · 离线模式：已缓存的小游戏仍可继续玩";
+    if (off || slow) {
+      box.textContent = off
+        ? "当前无网络 · 离线模式：已缓存的小游戏仍可继续玩"
+        : "网络较慢 · 已显示缓存页，可刷新";
       box.classList.add("is-on");
       document.documentElement.classList.add("has-net-status");
     } else {
@@ -50,10 +56,11 @@
   function askSW() {
     try {
       var sw = navigator.serviceWorker;
-      if (!sw || !sw.controller) { swOffline = false; paint(); return; }
+      if (!sw || !sw.controller) { swOffline = false; swSlow = false; paint(); return; }
       var ch = new MessageChannel();
       ch.port1.onmessage = function (e) {
         swOffline = !!(e.data && e.data.offline);
+        swSlow = !!(e.data && e.data.slow);
         paint();
       };
       sw.controller.postMessage({ type: "net:probe" }, [ch.port2]);
