@@ -17,6 +17,10 @@ var VER = (self.location.search.split('v=')[1] || 'dev').split('&')[0];
 var SW_VERSION = 'sw-' + VER;
 var CACHE = 'wow-' + SW_VERSION;
 
+/* 导航请求的上限：主站（*.pages.dev）是 Cloudflare 的共享域名，国内偶发十几秒
+   才回包，不设上限就会对着白屏一直转。超过这个时间就用缓存那版先打开。 */
+var NAV_TIMEOUT_MS = 10000;
+
 /* 页面里的 JS / CSS 都是带 ?v=<assetVer> 引用的（配合 _headers 的一年强缓存），
    预缓存必须用同样带版本号的 URL —— 否则 caches.match('/runner.js?v=xx')
    匹配不到预缓存的 '/runner.js'，断网时脚本全取不到，页面打开却玩不了。
@@ -52,15 +56,35 @@ function isVersioned(url) {
   return /[?&]v=/.test(url.search);
 }
 
+/* 首次访问就超时（缓存里还没有这个页面）：给一张说明页，别把人留在白屏上。
+   重试按钮就是重新导航当前地址；中英双语，省掉语言判断。 */
+function slowPage() {
+  var html = '<!doctype html><meta charset="utf-8">'
+    + '<title>网络较慢 / Slow network</title>'
+    + '<meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<div style="font:16px/1.7 system-ui,-apple-system,sans-serif;padding:36px 22px;text-align:center">'
+    + '<p style="font-size:17px;margin:0 0 6px">网络较慢，页面没能加载。</p>'
+    + '<p style="color:#6b7280;margin:0 0 22px">Slow network. The page could not be loaded.</p>'
+    + '<p style="margin:0"><a href="" style="display:inline-block;padding:10px 22px;'
+    + 'border-radius:10px;background:#0a84ff;color:#fff;text-decoration:none">重试 / Retry</a></p>'
+    + '</div>';
+  return new Response(html, {
+    headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' }
+  });
+}
+
 /* 最近一次页面导航是不是靠缓存兜住的（= 真的没网）。
    navigator.onLine 在「有网卡但没连通」以及部分浏览器下会误报在线，
-   页面可以发消息来问 SW 一句实话（见 net-status.js）。 */
+   页面可以发消息来问 SW 一句实话（见 net-status.js）。
+   lastNavSlow 单独区分「网络慢、超时退回缓存」和「真的断网」：
+   前者提示网络慢，后者才提示离线。 */
 var lastNavOffline = false;
+var lastNavSlow = false;
 
 self.addEventListener('message', function (e) {
   var d = e.data || {};
   if (d.type === 'net:probe' && e.ports && e.ports[0]) {
-    e.ports[0].postMessage({ offline: lastNavOffline });
+    e.ports[0].postMessage({ offline: lastNavOffline, slow: lastNavSlow });
   }
 });
 
@@ -99,22 +123,35 @@ self.addEventListener('fetch', function (e) {
      不进 Cache API：这些文件太大，塞进 SW 缓存会挤占离线包的配额。 */
   if (url.pathname.indexOf('/tools/upscale/') === 0) return;
 
-  /* ① 页面导航：网络优先，失败回退缓存（离线可玩的关键） */
+  /* ① 页面导航：网络优先，失败或超时回退缓存（离线可玩的关键）
+     主站慢的时候不能让访客对着白屏等到浏览器自己放弃：10 秒还没回包，
+     就先用缓存那版打开，下次导航再取新的。 */
   if (req.mode === 'navigate' ||
       (req.headers.get('accept') || '').indexOf('text/html') !== -1) {
-    e.respondWith(
-      fetch(req).then(function (res) {
+    e.respondWith((function () {
+      var ac = typeof AbortController === 'function' ? new AbortController() : null;
+      var timer = 0;
+      var timedOut = false;
+      if (ac) timer = setTimeout(function () { timedOut = true; ac.abort(); }, NAV_TIMEOUT_MS);
+      return fetch(req, ac ? { signal: ac.signal } : undefined).then(function (res) {
+        if (timer) clearTimeout(timer);
         lastNavOffline = false;
+        lastNavSlow = false;
         var copy = res.clone();
         caches.open(CACHE).then(function (c) { c.put(req, copy); });
         return res;
       }).catch(function () {
-        lastNavOffline = true;                 // 记住：这次是断网靠缓存撑住的
+        if (timer) clearTimeout(timer);
+        /* 断网和「网络太慢被中止」在这里是同一个分支：都靠缓存撑 */
+        lastNavOffline = true;
+        lastNavSlow = timedOut;
         return caches.match(req, { ignoreSearch: true }).then(function (r) {
           return r || caches.match('/');
+        }).then(function (r) {
+          return r || slowPage();
         });
-      })
-    );
+      });
+    })());
     return;
   }
 

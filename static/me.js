@@ -312,6 +312,10 @@
       return fetch(rankApiBase() + "/api/scores/" + g, {
         method: "PATCH",
         headers: { "content-type": "application/json" },
+        /* 镜像上这是跨域打主站：8 秒不回来就按 network 失败处理，
+           本地头像/昵称已经存好，榜上那行下次提交成绩时会再抄一遍 */
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(8000) : undefined,
         body: JSON.stringify(body)
       }).then(function (r) { return r.json(); }).catch(function () { return { error: "network" }; });
     }));

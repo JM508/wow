@@ -272,7 +272,11 @@
     var hit = regionGet();
     if (hit && !force) return Promise.resolve({ data: hit, error: null });
     if (typeof global.fetch !== "function") return Promise.resolve({ data: null, error: null });
-    return fetch(REGION_SRC).then(function (r) {
+    return fetch(REGION_SRC, {
+      /* 属地探测只是锦上添花：5 秒不回来就按「没有属地」处理，不影响提交成绩 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(5000) : undefined
+    }).then(function (r) {
       if (!r.ok) return { data: null, error: null };
       return r.json().then(function (v) {
         return { data: regionStore(v && v.region), error: null };
@@ -284,7 +288,10 @@
   function regionRefresh() {
     if (typeof global.fetch !== "function") return Promise.resolve(null);
     var before = regionGet();
-    return fetch(REGION_SRC).then(function (r) {
+    return fetch(REGION_SRC, {
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(5000) : undefined
+    }).then(function (r) {
       if (!r.ok) return null;
       return r.json().then(function (v) {
         var val = String((v && v.region) || "").slice(0, REGION_MAX);
@@ -501,6 +508,9 @@
       if (!tok) return { data: 0, error: { kind: "unauthenticated", message: "登录态已失效，请重新登录", status: 0 } };
       return fetch(API + "/.cloud/database/rest/rpc/claim_guest_scores", {
         method: "POST",
+        /* 云接口经主站网关转发：12 秒不回就按网络错误返回，别让按钮一直转 */
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(12000) : undefined,
         headers: {
           "Content-Type": "application/json",
           "x-wb-webapp-access-key": PUBLIC_CONFIG.publishableKey,
@@ -577,6 +587,9 @@
       if (!tok) return { data: null, error: { kind: "unauthenticated", message: "登录状态已失效，请重新登录", status: 0 } };
       return fetch(API + "/.cloud/database/rest/rpc/set_my_avatar", {
         method: "POST",
+        /* 云接口经主站网关转发：12 秒不回就按网络错误返回，别让按钮一直转 */
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(12000) : undefined,
         headers: {
           "Content-Type": "application/json",
           "x-wb-webapp-access-key": PUBLIC_CONFIG.publishableKey,
@@ -878,6 +891,9 @@
     var call = function (tok) {
       return fetch(API + "/.cloud/database/rest/rpc/clear_my_game_scores", {
         method: "POST",
+        /* 云接口经主站网关转发：12 秒不回就按网络错误返回，别让按钮一直转 */
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(12000) : undefined,
         headers: {
           "Content-Type": "application/json",
           "x-wb-webapp-access-key": PUBLIC_CONFIG.publishableKey,
@@ -925,6 +941,9 @@
       if (!tok) return { data: null, error: { kind: "unauthenticated", message: "登录状态已失效，请重新登录", status: 0 } };
       return fetch(API + "/.cloud/database/rest/rpc/save_my_settings", {
         method: "POST",
+        /* 云接口经主站网关转发：12 秒不回就按网络错误返回，别让按钮一直转 */
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(12000) : undefined,
         headers: {
           "Content-Type": "application/json",
           "x-wb-webapp-access-key": PUBLIC_CONFIG.publishableKey,
@@ -987,6 +1006,9 @@
     return tokP.then(function (tok) {
       return fetch(API + "/.cloud/database/rest/rpc/" + fn, {
         method: "POST",
+        /* 云接口经主站网关转发：12 秒不回就按网络错误返回，别让按钮一直转 */
+        signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+          ? AbortSignal.timeout(12000) : undefined,
         headers: {
           "Content-Type": "application/json",
           "x-wb-webapp-access-key": PUBLIC_CONFIG.publishableKey,

@@ -68,6 +68,9 @@
       method: "POST",
       headers: { "content-type": "application/json" },
       credentials: API_BASE ? "omit" : "same-origin",
+      /* 主站链路差时不要一直挂着：超时就当这次没统计上，星标仍按本机状态 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(10000) : undefined,
       body: JSON.stringify({ slug: slug, action: action, device: deviceId() })
     }).catch(function () { /* 离线/接口异常时只是这次没统计上 */ });
   }
@@ -359,7 +362,10 @@
     var built = root.getAttribute("data-wp-version") || "";
     fetch(API_BASE + "/api/wallpapers", {
       headers: { accept: "application/json" },
-      credentials: API_BASE ? "omit" : "same-origin"
+      credentials: API_BASE ? "omit" : "same-origin",
+      /* 8 秒拿不到就继续用页面里那份静态快照，不留白屏转圈 */
+      signal: (typeof AbortSignal !== "undefined" && AbortSignal.timeout)
+        ? AbortSignal.timeout(8000) : undefined
     })
       .then(function (r) { return r.ok ? r.json() : null; })
       .then(function (d) {
